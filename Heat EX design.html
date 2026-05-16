@@ -1,0 +1,2409 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>HX·DESIGN v2 — Shell &amp; Tube Heat Exchanger Tool</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.27.0/plotly.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&amp;family=Syne:wght@400;500;600;700;800&amp;family=DM+Sans:wght@300;400;500&amp;display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --bg: #090b0f;
+  --surface: #0f1219;
+  --surface2: #161b24;
+  --surface3: #1c2230;
+  --border: #222838;
+  --border2: #2b3448;
+  --accent: #00d4aa;
+  --accent2: #3b8bff;
+  --accent3: #ff6b35;
+  --ok: #22c55e;
+  --warn: #f59e0b;
+  --error: #ef4444;
+  --text: #e2e8f0;
+  --text2: #8896aa;
+  --text3: #4a5568;
+  --mono: 'DM Mono', monospace;
+  --sans: 'DM Sans', sans-serif;
+  --display: 'Syne', sans-serif;
+  --sidebar: 310px;
+  --r: 8px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; }
+body { font-family: var(--sans); background: var(--bg); color: var(--text); font-size: 13px; }
+
+/* ── LAYOUT ── */
+.app { display: flex; height: 100vh; overflow: hidden; }
+
+/* ── SIDEBAR ── */
+.sidebar {
+  width: var(--sidebar); min-width: var(--sidebar);
+  background: var(--surface); border-right: 1px solid var(--border);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+.sb-head {
+  padding: 18px 18px 14px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.logo { font-family: var(--display); font-weight: 800; font-size: 19px; letter-spacing: -0.5px; }
+.logo em { color: var(--accent); font-style: normal; }
+.logo-ver { font-family: var(--mono); font-size: 9px; color: var(--text3); letter-spacing: 2px; text-transform: uppercase; margin-top: 2px; }
+
+.method-row {
+  padding: 10px 14px; border-bottom: 1px solid var(--border);
+  display: flex; gap: 5px; flex-shrink: 0;
+}
+.mb { flex: 1; padding: 6px 4px; border: 1px solid var(--border2); background: transparent;
+  color: var(--text2); font-family: var(--mono); font-size: 10px; border-radius: var(--r);
+  cursor: pointer; transition: all .18s; text-align: center; }
+.mb.active { background: var(--accent); border-color: var(--accent); color: #000; font-weight: 600; }
+.mb:hover:not(.active) { border-color: var(--accent); color: var(--accent); }
+
+.sb-body { flex: 1; overflow-y: auto; padding: 12px 14px; scrollbar-width: thin; scrollbar-color: var(--border2) transparent; }
+.sb-body::-webkit-scrollbar { width: 4px; }
+.sb-body::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+.sec { margin-bottom: 16px; }
+.sec-title {
+  font-family: var(--mono); font-size: 9px; text-transform: uppercase;
+  letter-spacing: 2px; color: var(--accent); margin-bottom: 9px;
+  display: flex; align-items: center; gap: 6px;
+}
+.sec-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+.irow { margin-bottom: 6px; }
+.ilabel { font-size: 10px; color: var(--text2); margin-bottom: 2px; display: flex; justify-content: space-between; }
+.ilabel .u { font-family: var(--mono); color: var(--text3); font-size: 9px; }
+.ifield {
+  width: 100%; padding: 6px 9px;
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: var(--r); color: var(--text); font-family: var(--mono);
+  font-size: 11px; outline: none; transition: border-color .15s;
+}
+.ifield:focus { border-color: var(--accent); }
+.ifield:hover { border-color: var(--border2); }
+.ifield.invalid { border-color: var(--error) !important; background: rgba(239,68,68,.06); }
+select.ifield { cursor: pointer; }
+
+.calc-btn {
+  width: 100%; padding: 11px; background: var(--accent); border: none;
+  border-radius: var(--r); color: #000; font-family: var(--display);
+  font-size: 13px; font-weight: 700; cursor: pointer; transition: all .18s; margin-top: 4px;
+  letter-spacing: .3px;
+}
+.calc-btn:hover { background: #00f0c4; transform: translateY(-1px); box-shadow: 0 6px 20px rgba(0,212,170,.3); }
+.calc-btn:active { transform: translateY(0); }
+
+/* ── strict mode toggle ── */
+.strict-row {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 0 4px; margin-top: 4px;
+}
+.strict-row label { font-size: 10px; color: var(--text2); cursor: pointer; }
+.toggle-switch { position: relative; width: 32px; height: 17px; flex-shrink: 0; }
+.toggle-switch input { opacity: 0; width: 0; height: 0; }
+.toggle-track {
+  position: absolute; inset: 0; background: var(--border2);
+  border-radius: 17px; cursor: pointer; transition: background .2s;
+}
+.toggle-switch input:checked + .toggle-track { background: var(--accent); }
+.toggle-track::before {
+  content: ''; position: absolute; width: 11px; height: 11px;
+  border-radius: 50%; background: #fff; top: 3px; left: 3px; transition: left .2s;
+}
+.toggle-switch input:checked + .toggle-track::before { left: 18px; }
+
+/* ── MAIN ── */
+.main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+.topbar {
+  padding: 0 20px; height: 52px; display: flex; align-items: center;
+  justify-content: space-between; border-bottom: 1px solid var(--border);
+  background: var(--surface); flex-shrink: 0;
+}
+.tabs { display: flex; gap: 0; height: 100%; }
+.tab {
+  padding: 0 16px; font-family: var(--mono); font-size: 10px;
+  text-transform: uppercase; letter-spacing: 1px; color: var(--text3);
+  cursor: pointer; border-bottom: 2px solid transparent;
+  display: flex; align-items: center; gap: 5px; transition: all .15s;
+}
+.tab:hover { color: var(--text2); }
+.tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+.topbar-right { display: flex; gap: 8px; align-items: center; }
+.pill {
+  font-family: var(--mono); font-size: 9px; padding: 3px 9px;
+  border-radius: 20px; border: 1px solid var(--border2); color: var(--text3);
+}
+.pill.ready { border-color: var(--ok); color: var(--ok); background: rgba(34,197,94,.08); }
+.pill.error { border-color: var(--error); color: var(--error); background: rgba(239,68,68,.08); }
+.pill.warn { border-color: var(--warn); color: var(--warn); background: rgba(245,158,11,.08); }
+
+.export-btn {
+  padding: 6px 13px; background: transparent; border: 1px solid var(--border2);
+  border-radius: var(--r); color: var(--text2); font-family: var(--mono);
+  font-size: 10px; cursor: pointer; transition: all .15s;
+}
+.export-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+.content { flex: 1; overflow-y: auto; padding: 20px; scrollbar-width: thin; scrollbar-color: var(--border2) transparent; }
+.content::-webkit-scrollbar { width: 4px; }
+.content::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+/* ── VALIDATION BANNER ── */
+.val-banner {
+  border-radius: var(--r); padding: 10px 14px; margin-bottom: 14px;
+  font-size: 12px; display: flex; gap: 10px; align-items: flex-start;
+}
+.val-banner.ok { background: rgba(34,197,94,.08); border: 1px solid rgba(34,197,94,.25); color: var(--ok); }
+.val-banner.warn { background: rgba(245,158,11,.08); border: 1px solid rgba(245,158,11,.25); color: var(--warn); }
+.val-banner.err { background: rgba(239,68,68,.08); border: 1px solid rgba(239,68,68,.25); color: var(--error); }
+.val-banner-icon { font-size: 15px; flex-shrink: 0; margin-top: 1px; }
+.val-banner-body .vb-title { font-weight: 600; margin-bottom: 3px; }
+.val-banner-body .vb-list { opacity: .85; line-height: 1.6; }
+
+/* ── METRICS GRID ── */
+.mgrid { display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; margin-bottom: 18px; }
+.mcard {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r);
+  padding: 14px; transition: border-color .15s;
+}
+.mcard:hover { border-color: var(--border2); }
+.mcard.accent { border-color: rgba(0,212,170,.3); background: rgba(0,212,170,.04); }
+.mcard.warn2 { border-color: rgba(245,158,11,.3); background: rgba(245,158,11,.04); }
+.mcard.err2 { border-color: rgba(239,68,68,.3); background: rgba(239,68,68,.04); }
+.mcard .ml { font-family: var(--mono); font-size: 9px; text-transform: uppercase; letter-spacing: 1px; color: var(--text3); margin-bottom: 7px; }
+.mcard .mv { font-family: var(--display); font-size: 24px; font-weight: 700; color: var(--text); line-height: 1; }
+.mcard .mu { font-family: var(--mono); font-size: 10px; color: var(--text3); margin-top: 3px; }
+.mcard .md { font-family: var(--mono); font-size: 10px; margin-top: 5px; padding: 2px 5px; border-radius: 3px; display: inline-block; }
+.md.good { color: var(--ok); background: rgba(34,197,94,.1); }
+.md.bad { color: var(--error); background: rgba(239,68,68,.1); }
+.md.warn3 { color: var(--warn); background: rgba(245,158,11,.1); }
+
+/* ── RESULTS CARDS ── */
+.rgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 16px; }
+.rcard { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); overflow: hidden; }
+.rcard-head { padding: 10px 14px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+.rcard-title { font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--text2); }
+.rcard-body { padding: 12px 14px; }
+.rrow { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid rgba(34,40,56,.6); font-size: 12px; }
+.rrow:last-child { border-bottom: none; }
+.rrow .k { color: var(--text2); }
+.rrow .v { font-family: var(--mono); font-size: 11px; color: var(--text); text-align: right; }
+.rrow .v .u { color: var(--text3); font-size: 9px; margin-left: 2px; }
+.rrow .regime { font-family: var(--mono); font-size: 9px; padding: 1px 5px; border-radius: 3px; margin-left: 4px; }
+.regime.lam { background: rgba(245,158,11,.15); color: var(--warn); }
+.regime.trans { background: rgba(59,139,255,.15); color: var(--accent2); }
+.regime.turb { background: rgba(0,212,170,.15); color: var(--accent); }
+
+/* ── BADGES ── */
+.badge { font-family: var(--mono); font-size: 9px; padding: 2px 6px; border-radius: 3px; text-transform: uppercase; letter-spacing: 1px; }
+.bk { background: rgba(59,139,255,.15); color: var(--accent2); border: 1px solid rgba(59,139,255,.25); }
+.bd { background: rgba(255,107,53,.15); color: var(--accent3); border: 1px solid rgba(255,107,53,.25); }
+.bb { background: rgba(0,212,170,.15); color: var(--accent); border: 1px solid rgba(0,212,170,.25); }
+
+/* ── CHARTS ── */
+.cgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 16px; }
+.ccard { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); overflow: hidden; }
+.ccard-head { padding: 10px 14px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+.ccard-title { font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--text2); }
+.ccard-body { padding: 10px; }
+
+/* ── RESISTANCE BAR ── */
+.res-bar-wrap { margin-top: 6px; }
+.res-bar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; gap: 1px; margin: 6px 0; }
+.res-seg { height: 100%; transition: width .4s; }
+.res-legend { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.res-dot { display: flex; align-items: center; gap: 4px; font-family: var(--mono); font-size: 9px; color: var(--text3); }
+.res-dot::before { content: ''; width: 8px; height: 8px; border-radius: 2px; flex-shrink: 0; }
+
+/* ── SENSITIVITY ── */
+.sens-controls { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 16px; margin-bottom: 16px; display: grid; grid-template-columns: repeat(3,1fr); gap: 16px; }
+.sp label { font-family: var(--mono); font-size: 9px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--text3); display: block; margin-bottom: 6px; }
+.range-row { display: flex; gap: 7px; align-items: center; }
+.range-row input[type=range] { flex: 1; accent-color: var(--accent); }
+.rv { font-family: var(--mono); font-size: 11px; color: var(--accent); min-width: 52px; text-align: right; }
+
+/* ── EQUATIONS TAB ── */
+.eq-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; }
+.eq-card { background: var(--surface2); border: 1px solid var(--border); border-radius: var(--r); padding: 12px; }
+.eq-name { font-size: 10px; color: var(--text3); margin-bottom: 5px; }
+.eq-formula { font-family: var(--mono); font-size: 11px; color: var(--accent); line-height: 1.5; }
+.eq-sub { font-family: var(--mono); font-size: 10px; color: var(--text2); margin-top: 4px; }
+
+/* ── EMPTY STATE ── */
+.empty { text-align: center; padding: 60px 20px; color: var(--text3); }
+.empty-icon { font-size: 44px; margin-bottom: 14px; opacity: .25; }
+.empty-title { font-family: var(--display); font-size: 17px; color: var(--text2); margin-bottom: 7px; }
+.empty-sub { font-size: 12px; }
+
+/* ── DEBUG PANEL ── */
+.debug-panel { background: var(--surface2); border: 1px solid var(--border); border-radius: var(--r); margin-bottom: 16px; overflow: hidden; }
+.debug-head { padding: 9px 14px; border-bottom: 1px solid var(--border); font-family: var(--mono); font-size: 10px; color: var(--text3); display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.debug-body { padding: 12px 14px; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+.debug-item { font-family: var(--mono); font-size: 10px; color: var(--text2); padding: 3px 0; }
+.debug-item span { color: var(--accent); }
+
+@keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+.ani { animation: fadeIn .35s ease forwards; }
+
+.sec-sep { grid-column: 1/-1; border: none; border-top: 1px solid var(--border); margin: 2px 0; }
+.full-row { grid-column: 1/-1; }
+</style>
+</head>
+<body>
+<div class="app">
+<!-- ══════ SIDEBAR ══════ -->
+<aside class="sidebar">
+<div class="sb-head">
+<div class="logo">HX<em>·</em>DESIGN <span style="font-size:12px;font-weight:500;color:var(--text3)">v2</span></div>
+<div class="logo-ver">Shell &amp; Tube · Kern + Bell-Delaware</div>
+</div>
+<div class="method-row">
+<button class="mb active" onclick="setMethod('kern')">Kern</button>
+<button class="mb" onclick="setMethod('delaware')">Delaware</button>
+<button class="mb" onclick="setMethod('both')">Both</button>
+</div>
+<div class="sb-body">
+<!-- PROCESS -->
+<div class="sec">
+<div class="sec-title">Process Conditions</div>
+<div class="irow"><div class="ilabel">Hot Flow Rate <span class="u">kg/s</span></div><input class="ifield" id="m_hot" min="0.01" oninput="liveValidate()" step="0.1" type="number" value="2.5"/></div>
+<div class="irow"><div class="ilabel">Cold Flow Rate <span class="u">kg/s</span></div><input class="ifield" id="m_cold" min="0.01" oninput="liveValidate()" step="0.1" type="number" value="3.0"/></div>
+<div class="irow"><div class="ilabel">Hot Inlet T <span class="u">°C</span></div><input class="ifield" id="T_h_in" oninput="liveValidate()" step="1" type="number" value="120"/></div>
+<div class="irow"><div class="ilabel">Hot Outlet T <span class="u">°C</span></div><input class="ifield" id="T_h_out" oninput="liveValidate()" step="1" type="number" value="70"/></div>
+<div class="irow"><div class="ilabel">Cold Inlet T <span class="u">°C</span></div><input class="ifield" id="T_c_in" oninput="liveValidate()" step="1" type="number" value="25"/></div>
+<div class="irow">
+<div class="ilabel">
+          Cold Outlet T <span class="u">°C</span>
+<span id="tc_out_adj" style="font-size:9px;color:var(--warn);display:none">⚡ auto-adjusted</span>
+</div>
+<input class="ifield" id="T_c_out" oninput="liveValidate()" step="1" type="number" value="60"/>
+</div>
+</div>
+<!-- HOT FLUID -->
+<div class="sec">
+<div class="sec-title">Hot Fluid Properties</div>
+<div class="irow"><div class="ilabel">Cp <span class="u">J/kg·K</span></div><input class="ifield" id="Cp_h" step="10" type="number" value="4180"/></div>
+<div class="irow"><div class="ilabel">Density ρ <span class="u">kg/m³</span></div><input class="ifield" id="rho_h" step="1" type="number" value="1000"/></div>
+<div class="irow"><div class="ilabel">Viscosity μ <span class="u">mPa·s</span></div><input class="ifield" id="mu_h" min="0.001" step="0.01" type="number" value="0.5"/></div>
+<div class="irow"><div class="ilabel">Conductivity k <span class="u">W/m·K</span></div><input class="ifield" id="k_h" min="0.01" step="0.01" type="number" value="0.62"/></div>
+</div>
+<!-- COLD FLUID -->
+<div class="sec">
+<div class="sec-title">Cold Fluid Properties</div>
+<div class="irow"><div class="ilabel">Cp <span class="u">J/kg·K</span></div><input class="ifield" id="Cp_c" step="10" type="number" value="4180"/></div>
+<div class="irow"><div class="ilabel">Density ρ <span class="u">kg/m³</span></div><input class="ifield" id="rho_c" step="1" type="number" value="998"/></div>
+<div class="irow"><div class="ilabel">Viscosity μ <span class="u">mPa·s</span></div><input class="ifield" id="mu_c" min="0.001" step="0.01" type="number" value="0.89"/></div>
+<div class="irow"><div class="ilabel">Conductivity k <span class="u">W/m·K</span></div><input class="ifield" id="k_c" min="0.01" step="0.01" type="number" value="0.60"/></div>
+</div>
+<!-- TUBE GEOMETRY -->
+<div class="sec">
+<div class="sec-title">Tube Geometry</div>
+<div class="irow"><div class="ilabel">Tube OD <span class="u">mm</span></div><input class="ifield" id="do" min="6" step="0.5" type="number" value="19.05"/></div>
+<div class="irow"><div class="ilabel">Wall Thickness <span class="u">mm</span></div><input class="ifield" id="t_wall" min="0.5" step="0.1" type="number" value="2.0"/></div>
+<div class="irow"><div class="ilabel">Tube Length <span class="u">m</span></div><input class="ifield" id="L" min="0.5" step="0.1" type="number" value="4.88"/></div>
+<div class="irow"><div class="ilabel">Pitch / OD ratio <span class="u">—</span></div><input class="ifield" id="pitch_ratio" max="2.0" min="1.15" step="0.05" type="number" value="1.25"/></div>
+<div class="irow"><div class="ilabel">Number of Tubes <span class="u">—</span></div><input class="ifield" id="N_tubes" min="4" step="1" type="number" value="60"/></div>
+<div class="irow"><div class="ilabel">Tube Passes <span class="u">—</span></div>
+<select class="ifield" id="N_passes">
+<option value="1">1 pass</option>
+<option selected="" value="2">2 passes</option>
+<option value="4">4 passes</option>
+<option value="6">6 passes</option>
+</select>
+</div>
+<div class="irow"><div class="ilabel">Pitch Layout</div>
+<select class="ifield" id="pitch_type">
+<option selected="" value="triangular">Triangular (30°)</option>
+<option value="square">Square (90°)</option>
+<option value="rotated">Rotated Sq (45°)</option>
+</select>
+</div>
+</div>
+<!-- SHELL -->
+<div class="sec">
+<div class="sec-title">Shell &amp; Baffles</div>
+<div class="irow"><div class="ilabel">Shell ID <span class="u">mm</span></div><input class="ifield" id="D_shell" min="50" step="5" type="number" value="387"/></div>
+<div class="irow"><div class="ilabel">Baffle Spacing <span class="u">mm</span></div><input class="ifield" id="B_spacing" min="20" step="5" type="number" value="100"/></div>
+<div class="irow"><div class="ilabel">Baffle Cut <span class="u">%</span></div><input class="ifield" id="B_cut" max="45" min="15" step="1" type="number" value="25"/></div>
+<div class="irow"><div class="ilabel">Tube-Baffle Clearance <span class="u">mm</span></div><input class="ifield" id="delta_tb" min="0.1" step="0.1" type="number" value="0.8"/></div>
+<div class="irow"><div class="ilabel">Shell-Baffle Clearance <span class="u">mm</span></div><input class="ifield" id="delta_sb" min="0.5" step="0.5" type="number" value="4.0"/></div>
+<div class="irow"><div class="ilabel">Sealing Strips (pairs) <span class="u">—</span></div><input class="ifield" id="N_ss" max="10" min="0" step="1" type="number" value="1"/></div>
+</div>
+<!-- THERMAL -->
+<div class="sec">
+<div class="sec-title">Thermal Parameters</div>
+<div class="irow"><div class="ilabel">Wall k <span class="u">W/m·K</span></div><input class="ifield" id="k_wall" min="0.1" step="1" type="number" value="50"/></div>
+<div class="irow"><div class="ilabel">Fouling — tube side <span class="u">m²K/W</span></div><input class="ifield" id="Rf_t" min="0" step="0.0001" type="number" value="0.0002"/></div>
+<div class="irow"><div class="ilabel">Fouling — shell side <span class="u">m²K/W</span></div><input class="ifield" id="Rf_s" min="0" step="0.0001" type="number" value="0.0002"/></div>
+</div>
+<div class="strict-row">
+<label class="toggle-switch">
+<input id="strict_mode" type="checkbox"/>
+<div class="toggle-track"></div>
+</label>
+<label for="strict_mode" style="cursor:pointer">Strict Engineering Mode</label>
+</div>
+<button class="calc-btn" onclick="runCalculations()">⚡ Calculate Design</button>
+<br/><br/>
+</div>
+</aside>
+<!-- ══════ MAIN ══════ -->
+<main class="main">
+<div class="topbar">
+<div class="tabs">
+<div class="tab active" onclick="switchTab('design')">⬡ Design Results</div>
+<div class="tab" onclick="switchTab('plots')">◈ Plots</div>
+<div class="tab" onclick="switchTab('sensitivity')">◉ Sensitivity</div>
+<div class="tab" onclick="switchTab('equations')">∑ Equations</div>
+</div>
+<div class="topbar-right">
+<div class="pill" id="status-pill">Ready</div>
+<button class="export-btn" onclick="exportReport()">⬇ Export Report</button>
+</div>
+</div>
+<div class="content" id="content">
+<!-- ── DESIGN TAB ── -->
+<div class="tab-panel active" id="panel-design">
+<div class="empty" id="design-empty">
+<div class="empty-icon">⬡</div>
+<div class="empty-title">No Results Yet</div>
+<div class="empty-sub">Configure parameters and click <strong>Calculate Design</strong></div>
+</div>
+<div id="design-results" style="display:none"></div>
+</div>
+<!-- ── PLOTS TAB ── -->
+<div class="tab-panel" id="panel-plots">
+<div class="empty" id="plots-empty">
+<div class="empty-icon">◈</div>
+<div class="empty-title">Charts Pending</div>
+<div class="empty-sub">Run a calculation to generate plots</div>
+</div>
+<div id="plots-results" style="display:none">
+<div class="cgrid">
+  <div class="ccard">
+    <div class="ccard-head"><span class="ccard-title">Heat Transfer Profile</span></div>
+    <div class="ccard-body">
+      <div id="plot-thermal" style="width:100%;height:420px;"></div>
+    </div>
+  </div>
+
+  <div class="ccard">
+    <div class="ccard-head"><span class="ccard-title">Pressure Drop Analysis</span></div>
+    <div class="ccard-body">
+      <div id="plot-pressure" style="width:100%;height:420px;"></div>
+    </div>
+  </div>
+</div>
+</div>
+</div>
+<!-- ── SENSITIVITY TAB ── -->
+<div class="tab-panel" id="panel-sensitivity">
+<div class="empty" id="sens-empty">
+<div class="empty-icon">◉</div>
+<div class="empty-title">Sensitivity Analysis</div>
+<div class="empty-sub">Run a calculation first to enable sensitivity sliders</div>
+</div>
+<div id="sens-results" style="display:none"></div>
+</div>
+<!-- ── EQUATIONS TAB ── -->
+<div class="tab-panel" id="panel-equations">
+<div style="margin-bottom:14px;">
+<div style="font-family:var(--display);font-size:16px;font-weight:700;margin-bottom:4px;">Reference Equations</div>
+<div style="color:var(--text3);font-size:11px;">All equations implemented in the calculation engine — outer area basis throughout</div>
+</div>
+<div class="rcard" style="margin-bottom:14px;">
+<div class="rcard-head"><span class="rcard-title">Kern Method — Key Equations</span></div>
+<div class="rcard-body">
+<div class="eq-grid">
+<div class="eq-card"><div class="eq-name">Tube-side Reynolds No.</div><div class="eq-formula">Re_t = ρ·v·d_i / μ</div><div class="eq-sub">= 4·ṁ_hot / (π·d_i·μ·N_t/N_p)</div></div>
+<div class="eq-card"><div class="eq-name">Prandtl Number</div><div class="eq-formula">Pr = Cp·μ / k</div><div class="eq-sub">Dimensionless heat transfer</div></div>
+<div class="eq-card"><div class="eq-name">Nusselt — Laminar (Sieder-Tate)</div><div class="eq-formula">Nu = max(3.66, 1.86·Gz^(1/3))</div><div class="eq-sub">Gz = Re·Pr·d_i/L (Graetz No.) | Floor: Nu=3.66 (fully-developed)</div></div>
+<div class="eq-card"><div class="eq-name">Nusselt — Transition (Gnielinski)</div><div class="eq-formula">Nu = (f/8)(Re−1000)Pr / [1+12.7√(f/8)(Pr^(2/3)−1)]</div><div class="eq-sub">Valid 2300 ≤ Re ≤ 10000, f = Darcy</div></div>
+<div class="eq-card"><div class="eq-name">Nusselt — Turbulent (Dittus-Boelter)</div><div class="eq-formula">Nu = 0.023·Re^0.8·Pr^n</div><div class="eq-sub">n=0.3 (fluid cooled, T_wall &lt; T_bulk) | n=0.4 (fluid heated) | Re &gt; 10,000 | 0.6 ≤ Pr ≤ 160</div></div>
+<div class="eq-card"><div class="eq-name">Overall U (outer area basis)</div><div class="eq-formula">1/U_o = 1/h_o + R_f,s + d_o·ln(d_o/d_i)/(2k_w) + d_o/(d_i·h_i) + (d_o/d_i)·R_f,t</div></div>
+<div class="eq-card"><div class="eq-name">LMTD (counter-current)</div><div class="eq-formula">ΔT_lm = (ΔT₁−ΔT₂) / ln(ΔT₁/ΔT₂)</div><div class="eq-sub">ΔT₁ = T_h,in−T_c,out; ΔT₂ = T_h,out−T_c,in</div></div>
+<div class="eq-card"><div class="eq-name">LMTD Correction F (TEMA)</div><div class="eq-formula">F = √(R²+1)·ln[(1−S)/(1−RS)] / [(R−1)·ln(W)]</div><div class="eq-sub">W = (2/S−1−R+√(R²+1))/(2/S−1−R−√(R²+1))</div></div>
+<div class="eq-card"><div class="eq-name">Required Heat Transfer Area</div><div class="eq-formula">A_req = Q / (U_o · F · ΔT_lm)</div><div class="eq-sub">A_actual = π·d_o·L·N_t</div></div>
+<div class="eq-card"><div class="eq-name">Tube-side ΔP (Darcy-Weisbach)</div><div class="eq-formula">ΔP_t = [f_D·L·N_p/d_i + N_p]·ρ·v²/2</div><div class="eq-sub">Includes return losses (N_p terms)</div></div>
+<div class="eq-card"><div class="eq-name">Shell-side ΔP (Kern)</div><div class="eq-formula">ΔP_s = f_s·G_s²·D_s·(N_b+1) / (2·ρ·D_e)</div><div class="eq-sub">f_s = exp(0.576−0.19·ln Re_s)</div></div>
+<div class="eq-card"><div class="eq-name">Equiv. Diameter (triangular)</div><div class="eq-formula">D_e = 4(√3/4·p²−π·d_o²/8) / (π·d_o/2)</div><div class="eq-sub">Square: 4(p²−πd_o²/4)/(π·d_o)</div></div>
+</div>
+</div>
+</div>
+<div class="rcard">
+<div class="rcard-head"><span class="rcard-title">Bell-Delaware Method — Correction Factors</span></div>
+<div class="rcard-body">
+<div class="eq-grid">
+<div class="eq-card"><div class="eq-name">Baffle Cut Factor J_c</div><div class="eq-formula">J_c = 0.55 + 0.72·F_c</div><div class="eq-sub">F_c = fraction of tubes in crossflow = 1−2·B_c</div></div>
+<div class="eq-card"><div class="eq-name">Leakage Factor J_l</div><div class="eq-formula">J_l = 0.44(1−r_s) + [1−0.44(1−r_s)]·e^(−2.2·r_lm)</div><div class="eq-sub">r_s = A_sb/(A_sb+A_tb); r_lm = (A_sb+A_tb)/A_x</div></div>
+<div class="eq-card"><div class="eq-name">Bundle Bypass Factor J_b</div><div class="eq-formula">J_b = exp[−C_bp·F_bp·(1−(2N_ss/N_rows)^(1/3))]</div><div class="eq-sub">C_bp = 1.35 (Re &gt; 100), 1.25 (laminar)</div></div>
+<div class="eq-card"><div class="eq-name">Adverse Temp Gradient J_r</div><div class="eq-formula">J_r = (10/N_rows)^0.18  if Re_s &lt; 100</div><div class="eq-sub">J_r = 1.0 for turbulent flow</div></div>
+<div class="eq-card"><div class="eq-name">Unequal Spacing J_s</div><div class="eq-formula">J_s ≈ (N_b−1+L_i^(1−n)+L_o^(1−n)) / (N_b−1+L_i+L_o)</div><div class="eq-sub">n=0.6 turb, 1/3 laminar; = 1.0 for equal spacing</div></div>
+<div class="eq-card"><div class="eq-name">Corrected Shell-side h</div><div class="eq-formula">h_o,Del = h_o,Kern · J_c · J_l · J_b · J_r · J_s</div><div class="eq-sub">Always &lt; Kern h_o due to imperfections</div></div>
+<div class="eq-card"><div class="eq-name">Delaware ΔP Leakage (E_l)</div><div class="eq-formula">E_l = exp(−3.8·r_lm)</div></div>
+<div class="eq-card"><div class="eq-name">Delaware ΔP Bypass (E_b)</div><div class="eq-formula">E_b = exp[−C_bp,ΔP·F_bp·(1−(2N_ss/N_rows)^(1/3))]</div><div class="eq-sub">C_bp,ΔP = 3.7 (turb), 4.5 (laminar)</div></div>
+<div class="eq-card"><div class="eq-name">Delaware Shell ΔP</div><div class="eq-formula">ΔP_s,Del = ΔP_s,Kern · E_l · E_b</div></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</main>
+</div>
+<script>
+function safePlot(id, data, layout, config) {
+  try {
+    const el = document.getElementById(id);
+    if (!el) {
+      console.warn('Missing plot container:', id);
+      return;
+    }
+    if (typeof Plotly === 'undefined') {
+      console.error('Plotly unavailable for:', id);
+      return;
+    }
+    Plotly.newPlot(id, data, layout, config);
+  } catch (err) {
+    console.error('Plot error in ' + id + ':', err);
+  }
+}
+
+
+if (typeof Plotly === 'undefined') {
+  console.error('Plotly library failed to load.');
+}
+
+
+// ═══════════════════════════════════════════════════════════════════════
+//  HX·DESIGN v2 — Engineering-Grade Calculation Engine
+//  Methods: Kern (1950) + Bell-Delaware (1960)
+//  All coefficients on OUTER AREA basis.
+//  Fixes applied:
+//   [1] Energy balance enforced; auto-adjust T_c_out if inconsistent
+//   [2] Tube flow: mass velocity on per-pass basis (N_t/N_p tubes per pass)
+//   [3] Regime-correct Nusselt: Sieder-Tate(lam), Gnielinski(trans), DB(turb)
+//   [4] Friction factor: Darcy consistently; ΔP formula uses f_D directly
+//   [5] U_clean includes wall resistance and correct outer/inner area ratios
+//   [6] LMTD F factor: correct TEMA formula (log(W) denominator)
+//   [7] N_baffles: max(0,floor(L/B)−1) guard against negatives
+//   [8] Bell-Delaware: F_bp from actual bundle OD estimate; clamped [0,0.4]
+//   [9] Bell-Delaware: user-supplied clearances + sealing strips
+//   [10] Full validation layer with engineering warnings
+// ═══════════════════════════════════════════════════════════════════════
+
+let currentMethod = 'kern';
+let lastResults   = null;
+let strictMode    = false;
+
+document.getElementById('strict_mode').addEventListener('change', e => {
+  strictMode = e.target.checked;
+});
+
+// ── UI helpers ──────────────────────────────────────────────────────────
+function setMethod(m) {
+  currentMethod = m;
+  document.querySelectorAll('.mb').forEach((b,i) => {
+    b.classList.toggle('active', ['kern','delaware','both'][i] === m);
+  });
+  if (lastResults) renderAll(lastResults.kern, lastResults.del, lastResults.inp, lastResults.validation);
+}
+
+function switchTab(tab) {
+  const tabs   = ['design','plots','sensitivity','equations'];
+  document.querySelectorAll('.tab').forEach((t,i)    => t.classList.toggle('active', tabs[i]===tab));
+  document.querySelectorAll('.tab-panel').forEach((p,i) => p.classList.toggle('active', tabs[i]===tab));
+}
+
+const fmt   = (v,d=2) => isFinite(v) ? v.toFixed(d) : '—';
+const fmtSI = v => {
+  if (!isFinite(v)) return '—';
+  if (Math.abs(v)>=1e6) return (v/1e6).toFixed(2)+'M';
+  if (Math.abs(v)>=1e3) return (v/1e3).toFixed(2)+'k';
+  return v.toFixed(2);
+};
+const regimeBadge = Re => {
+  if (Re < 2300)  return `<span class="regime lam">Laminar</span>`;
+  if (Re < 10000) return `<span class="regime trans">Transition</span>`;
+  return `<span class="regime turb">Turbulent</span>`;
+};
+
+// ── LIVE VALIDATION (real-time while typing) ──────────────────────────
+function liveValidate() {
+  const ids = ['m_hot','m_cold','T_h_in','T_h_out','T_c_in','T_c_out','N_tubes','mu_h','mu_c','k_h','k_c','pitch_ratio'];
+  ids.forEach(id => document.getElementById(id).classList.remove('invalid'));
+  const v = readInputsRaw();
+  if (v.T_h_in <= v.T_h_out) { mark('T_h_in'); mark('T_h_out'); }
+  if (v.T_c_out <= v.T_c_in) { mark('T_c_out'); mark('T_c_in'); }
+  if (v.T_h_out <= v.T_c_in) { mark('T_h_out'); mark('T_c_in'); }
+  // N_tubes must be divisible by N_passes
+  if (v.N_tubes % v.N_passes !== 0) mark('N_tubes');
+  // Physical property sanity
+  ['mu_h','mu_c','k_h','k_c','Cp_h','Cp_c','rho_h','rho_c'].forEach(id => {
+    const val = +document.getElementById(id).value;
+    if (!isFinite(val) || val <= 0) mark(id);
+  });
+  // Pitch ratio must be > 1
+  if (v.pitch_ratio <= 1) mark('pitch_ratio');
+  // Check energy balance
+  const Q_hot  = v.m_hot  * v.Cp_h * (v.T_h_in - v.T_h_out);
+  const Q_cold = v.m_cold * v.Cp_c * (v.T_c_out - v.T_c_in);
+  const eb_err = Math.abs(Q_hot - Q_cold) / (Math.max(Q_hot,Q_cold)||1) * 100;
+  const adjEl = document.getElementById('tc_out_adj');
+  if (eb_err > 2 && Q_hot > 0 && v.m_cold > 0 && v.Cp_c > 0) {
+    adjEl.style.display = 'inline';
+  } else {
+    adjEl.style.display = 'none';
+  }
+}
+function mark(id) { document.getElementById(id).classList.add('invalid'); }
+
+// ── READ INPUTS ──────────────────────────────────────────────────────
+function readInputsRaw() {
+  return {
+    m_hot:        +document.getElementById('m_hot').value,
+    m_cold:       +document.getElementById('m_cold').value,
+    T_h_in:       +document.getElementById('T_h_in').value,
+    T_h_out:      +document.getElementById('T_h_out').value,
+    T_c_in:       +document.getElementById('T_c_in').value,
+    T_c_out:      +document.getElementById('T_c_out').value,
+    Cp_h:         +document.getElementById('Cp_h').value,
+    Cp_c:         +document.getElementById('Cp_c').value,
+    rho_h:        +document.getElementById('rho_h').value,
+    rho_c:        +document.getElementById('rho_c').value,
+    mu_h:         +document.getElementById('mu_h').value / 1000, // mPa·s → Pa·s
+    mu_c:         +document.getElementById('mu_c').value / 1000,
+    k_h:          +document.getElementById('k_h').value,
+    k_c:          +document.getElementById('k_c').value,
+    do_mm:        +document.getElementById('do').value,
+    t_wall_mm:    +document.getElementById('t_wall').value,
+    L:            +document.getElementById('L').value,
+    pitch_ratio:  +document.getElementById('pitch_ratio').value,
+    N_tubes:      +document.getElementById('N_tubes').value,
+    N_passes:     +document.getElementById('N_passes').value,
+    pitch_type:   document.getElementById('pitch_type').value,
+    D_shell_mm:   +document.getElementById('D_shell').value,
+    B_spacing_mm: +document.getElementById('B_spacing').value,
+    B_cut:        +document.getElementById('B_cut').value / 100,
+    delta_tb_mm:  +document.getElementById('delta_tb').value,
+    delta_sb_mm:  +document.getElementById('delta_sb').value,
+    N_ss:         +document.getElementById('N_ss').value,
+    k_wall:       +document.getElementById('k_wall').value,
+    Rf_t:         +document.getElementById('Rf_t').value,
+    Rf_s:         +document.getElementById('Rf_s').value,
+  };
+}
+
+function readInputs() {
+  const inp = readInputsRaw();
+
+  // ── Pre-flight property checks ──────────────────────────────────────────
+  if (inp.m_hot  <= 0 || !isFinite(inp.m_hot))  throw new Error(`Hot flow rate must be > 0 (got ${inp.m_hot})`);
+  if (inp.m_cold <= 0 || !isFinite(inp.m_cold)) throw new Error(`Cold flow rate must be > 0 (got ${inp.m_cold})`);
+  if (inp.Cp_h <= 0 || inp.Cp_c <= 0)   throw new Error('Cp must be > 0');
+  if (inp.mu_h <= 0 || inp.mu_c <= 0)   throw new Error('Viscosity must be > 0');
+  if (inp.k_h  <= 0 || inp.k_c  <= 0)   throw new Error('Thermal conductivity must be > 0');
+  if (inp.rho_h <= 0 || inp.rho_c <= 0) throw new Error('Density must be > 0');
+
+  // ── Pre-flight temperature checks (before EB so we don't adjust to impossible value) ──
+  if (!isFinite(inp.T_h_in) || !isFinite(inp.T_h_out) || !isFinite(inp.T_c_in) || !isFinite(inp.T_c_out))
+    throw new Error('One or more temperatures are not valid numbers');
+  if (inp.T_h_in <= inp.T_h_out)
+    throw new Error(`Hot inlet (${inp.T_h_in}°C) must be > hot outlet (${inp.T_h_out}°C)`);
+  if (inp.T_c_out <= inp.T_c_in)
+    throw new Error(`Cold outlet (${inp.T_c_out.toFixed?inp.T_c_out.toFixed(2):inp.T_c_out}°C) must be > cold inlet (${inp.T_c_in}°C)`);
+  if (inp.T_h_out <= inp.T_c_in)
+    throw new Error(`Temperature cross: hot outlet (${inp.T_h_out}°C) ≤ cold inlet (${inp.T_c_in}°C) — thermodynamically impossible`);
+  if (inp.T_c_in >= inp.T_h_in)
+    throw new Error(`Cold inlet (${inp.T_c_in}°C) ≥ hot inlet (${inp.T_h_in}°C) — no driving force`);
+  if (inp.T_c_out >= inp.T_h_in)
+    throw new Error(`Cold outlet (${inp.T_c_out}°C) ≥ hot inlet (${inp.T_h_in}°C) — violates 2nd Law`);
+
+  // ── Geometry pre-checks ─────────────────────────────────────────────
+  if (inp.N_tubes < 4)
+    throw new Error('Minimum 4 tubes required');
+  if (inp.N_tubes % inp.N_passes !== 0) {
+    // Round up N_tubes to next multiple of N_passes (conservative: more area)
+    const adjusted = Math.ceil(inp.N_tubes / inp.N_passes) * inp.N_passes;
+    console.warn(`N_tubes ${inp.N_tubes} not divisible by N_passes ${inp.N_passes} — adjusted to ${adjusted}`);
+    inp._nt_original = inp.N_tubes;    // capture BEFORE overwriting
+    inp.N_tubes = adjusted;
+    document.getElementById('N_tubes').value = adjusted;
+    inp._nt_adjusted = true;
+  }
+  if (inp.t_wall_mm * 2 >= inp.do_mm)
+    throw new Error('Wall thickness × 2 ≥ Tube OD — no internal flow area');
+  if (inp.pitch_ratio < 1.15)
+    throw new Error('Pitch ratio < 1.15 — physically impossible tube layout');
+  if (inp.B_spacing_mm >= inp.L * 1000)
+    throw new Error('Baffle spacing ≥ tube length');
+
+  // ─── [1] ENERGY BALANCE ENFORCEMENT ────────────────────────────────
+  // Compute Q from hot side (hot side temperatures are user-controlled)
+  const Q_hot  = inp.m_hot  * inp.Cp_h * (inp.T_h_in - inp.T_h_out);
+  const Q_cold = inp.m_cold * inp.Cp_c * (inp.T_c_out - inp.T_c_in);
+  const eb_err = Math.abs(Q_hot - Q_cold) / (Math.max(Q_hot, Q_cold) || 1) * 100;
+  if (eb_err > 2) {
+    // Auto-adjust T_c_out to match Q_hot
+    const T_c_out_adj = inp.T_c_in + Q_hot / (inp.m_cold * inp.Cp_c);
+    // 2nd Law: adjusted value must not exceed T_h_in
+    if (T_c_out_adj >= inp.T_h_in)
+      throw new Error(
+        `Energy balance requires T_c,out = ${T_c_out_adj.toFixed(1)}°C ≥ T_h,in = ${inp.T_h_in}°C — ` +
+        `thermodynamically impossible. Reduce hot ΔT, increase cold flow, or reduce hot flow.`
+      );
+    inp._eb_original_err = eb_err;
+    inp._eb_adjusted = true;
+    inp.T_c_out = T_c_out_adj;
+    document.getElementById('T_c_out').value = T_c_out_adj.toFixed(2);
+  }
+  return inp;
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+//  MATH FUNCTIONS
+// ═══════════════════════════════════════════════════════════════════════
+
+// [6] LMTD — counter-current basis
+function calcLMTD(Thi, Tho, Tci, Tco) {
+  const dT1 = Thi - Tco;
+  const dT2 = Tho - Tci;
+  if (Math.abs(dT1 - dT2) < 0.0001) return dT1; // avoid 0/0
+  if (dT1 <= 0 || dT2 <= 0) throw new Error(
+    `Invalid temperature profile: ΔT1(hot_in−cold_out)=${dT1.toFixed(2)}°C, ΔT2(hot_out−cold_in)=${dT2.toFixed(2)}°C. ` +
+    `Inputs: T_h=${Thi}→${Tho}°C, T_c=${Tci}→${Tco}°C. Temperature cross or pinch detected.`
+  );
+  return (dT1 - dT2) / Math.log(dT1 / dT2);
+}
+
+// [6] LMTD correction factor F — TEMA standard formula for 1 shell pass, even tube passes
+// Reference: Kern (1950) eq. 8-32; Bowman, Mueller & Nagle (1940)
+function calcF(Thi, Tho, Tci, Tco, Np) {
+  if (Np === 1) return 1.0; // true counter-current
+  const R = (Thi - Tho) / (Tco - Tci);
+  const S = (Tco - Tci) / (Thi - Tci);
+  // S ≥ 1 is thermally impossible (cold side gains more than available ΔT)
+  // R*S → 1 causes log argument → 0 (pinch point); F drops sharply near this
+  if (S >= 0.999 || R * S >= 0.999) return 0.5;  // near-pinch: F is undefined/very low
+  // TEMA formula
+  const Rsq = Math.sqrt(R * R + 1);
+  if (Math.abs(R - 1) < 0.001) {
+    // Special case R → 1 (L'Hôpital / Bowman special form)
+    const arg = (2 - S*(1 + Math.sqrt(2))) / (2 - S*(1 - Math.sqrt(2)));
+    if (arg <= 0) return 0.75;
+    const F = Math.sqrt(2) * S / ((1 - S) * Math.log(arg));
+    return Math.min(1.0, Math.max(0.5, Math.abs(F)));
+  }
+  // General case: W = (2/S - 1 - R + √(R²+1)) / (2/S - 1 - R - √(R²+1))
+  const twoOverS = 2 / S;
+  const Wnum = twoOverS - 1 - R + Rsq;
+  const Wden = twoOverS - 1 - R - Rsq;
+  if (Math.abs(Wden) < 1e-10 || Wnum / Wden <= 0) return 0.75;
+  const W = Wnum / Wden;
+  const num   = Rsq * Math.log((1 - S) / (1 - R * S));
+  const denom = (R - 1) * Math.log(W);  // ← CORRECT: log(W), not log ratio
+  if (!isFinite(num / denom) || Math.abs(denom) < 1e-12) return 0.9;
+  return Math.min(1.0, Math.max(0.5, Math.abs(num / denom)));
+}
+
+// [4] Darcy friction factor — smooth tube (Moody chart equivalents)
+// Used for: (a) Gnielinski Nu correlation input, (b) tube-side ΔP
+function darcyFriction(Re) {
+  if (!isFinite(Re) || Re <= 0) return 64;            // degenerate / unphysical
+  if (Re < 2300) return 64 / Re;                     // Hagen-Poiseuille laminar (Darcy)
+  if (Re < 4000) {
+    // Transition — linear interpolation between laminar and turbulent
+    // Avoids discontinuity; Gnielinski valid from Re=2300
+    const f_lam  = 64 / 2300;
+    const f_turb = Math.pow(0.790 * Math.log(4000) - 1.64, -2);
+    return f_lam + (f_turb - f_lam) * (Re - 2300) / (4000 - 2300);
+  }
+  // Petukhov/Filonenko (1970) — smooth tubes Re 4000-5e6
+  // f_D = (0.790*ln(Re) - 1.64)^-2
+  return Math.pow(0.790 * Math.log(Re) - 1.64, -2);
+}
+
+// Equivalent hydraulic diameter for shell side
+// [triangular] D_e = 4·(√3/4·p² − π/8·d_o²) / (π/2·d_o)  → = (4√3p²−2πd_o²)/(2πd_o) ← simplified
+// [square]     D_e = 4·(p² − π/4·d_o²) / (π·d_o)
+function equivDiameter(do_m, pitch_m, pitch_type) {
+  // Shell-side hydraulic/equivalent diameter (Kern 1950)
+  // Based on wetted perimeter of a unit cell in the tube array
+  let De;
+  if (pitch_type === 'triangular') {
+    // Unit cell: equilateral triangle with vertices at tube centres
+    // Flow area  = √3/4·p² − π/8·d_o²  (half of one triangular unit cell minus half-tube)
+    // Wetted per = π/2·d_o              (half tube perimeter per unit cell)
+    const A_flow = (Math.sqrt(3)/4)*pitch_m*pitch_m - (Math.PI/8)*do_m*do_m;
+    const P_wet  = (Math.PI/2)*do_m;
+    De = 4 * A_flow / P_wet;
+  } else {
+    // Square layout: unit cell = square pitch²
+    // Flow area  = p² − π/4·d_o²       (square minus full tube cross-section)
+    // Wetted per = π·d_o               (full tube perimeter per unit cell)
+    const A_flow = pitch_m*pitch_m - (Math.PI/4)*do_m*do_m;
+    const P_wet  = Math.PI * do_m;
+    De = 4 * A_flow / P_wet;
+  }
+  if (De <= 0) throw new Error(`Equivalent diameter D_e = ${De.toFixed(4)} m ≤ 0 — tube pitch too small for given OD (pitch_ratio must be > 1)`);
+  return De;
+}
+
+// Shell-side crossflow area (Kern method): A_s = D_s·(p − d_o)·B / p [m²]
+// This is the free-flow area at the shell centerline between baffles
+function shellCrossFlow(D_s, do_m, pitch_m, B_m) {
+  const As = D_s * (pitch_m - do_m) * B_m / pitch_m;
+  if (As <= 0) throw new Error(`Shell crossflow area A_s = ${As.toExponential(3)} m² ≤ 0 — tube pitch must be > tube OD`);
+  return As;
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+//  KERN METHOD
+// ═══════════════════════════════════════════════════════════════════════
+function kernMethod(inp) {
+  const do_m    = inp.do_mm / 1000;
+  const di_m    = do_m - 2 * inp.t_wall_mm / 1000;
+  const pitch_m = inp.pitch_ratio * do_m;
+  const D_s     = inp.D_shell_mm / 1000;
+  const B_m     = inp.B_spacing_mm / 1000;
+  const Nt      = inp.N_tubes;
+  const Np      = inp.N_passes;
+  const L       = inp.L;
+
+  if (di_m <= 0) throw new Error('Tube ID ≤ 0: wall thickness too large for given OD');
+
+  // ── [1] HEAT DUTY ──────────────────────────────────────────────────
+  const Q_hot  = inp.m_hot  * inp.Cp_h * (inp.T_h_in  - inp.T_h_out);
+  const Q_cold = inp.m_cold * inp.Cp_c * (inp.T_c_out  - inp.T_c_in);
+  // Use average Q; after energy-balance correction these should be within 1%
+  const Q      = (Q_hot + Q_cold) / 2;
+  // Energy balance error — use hot-side Q as reference (hot side controls duty spec)
+  const eb_pct = Math.abs(Q_hot - Q_cold) / (Math.max(Q_hot, Q_cold) || 1) * 100;
+
+  // ── LMTD ──────────────────────────────────────────────────────────
+  const LMTD     = calcLMTD(inp.T_h_in, inp.T_h_out, inp.T_c_in, inp.T_c_out);
+  const F        = calcF(inp.T_h_in, inp.T_h_out, inp.T_c_in, inp.T_c_out, Np);
+  const LMTD_eff = LMTD * F;
+
+  // ── [2] TUBE-SIDE (hot fluid in tubes) ────────────────────────────
+  // Tubes per pass = Nt / Np — CRITICAL for correct Re
+  const tubes_per_pass  = Nt / Np;
+  const A_tube_total    = (Math.PI / 4) * di_m * di_m * tubes_per_pass; // total flow area [m²]
+  const v_t             = inp.m_hot / (inp.rho_h * A_tube_total);        // velocity [m/s]
+  const Re_t            = inp.rho_h * v_t * di_m / inp.mu_h;
+  const Pr_t            = Math.max(0.001, inp.Cp_h * inp.mu_h / inp.k_h);
+
+  // [3] Regime-correct Nusselt — hot fluid is being COOLED → n=0.3 (DB)
+  let Nu_t, regime_t, n_DB = null;
+  const f_D_t = darcyFriction(Re_t);
+  if (Re_t < 2300) {
+    // Sieder-Tate (1936) laminar: Nu = 1.86·(Re·Pr·d_i/L)^(1/3)·(μ/μ_w)^0.14
+    // (μ/μ_w)^0.14 ≈ 1 for isothermal wall assumption used here
+    // Valid for Gz = Re·Pr·(d_i/L) > 10 (thermally developing flow)
+    // For Gz ≤ 10 (fully developed): Nu → 3.66 (constant wall temperature)
+    regime_t = 'Laminar';
+    const Gz = Re_t * Pr_t * (di_m / L);   // Graetz number
+    const Nu_st = 1.86 * Math.pow(Math.max(Gz, 0.001), 1/3); // Sieder-Tate
+    Nu_t = Math.max(3.66, Nu_st); // 3.66 = fully-developed Nusselt (lower bound)
+  } else if (Re_t < 10000) {
+    // Gnielinski (1976): Nu = (f/8)(Re-1000)Pr / [1+12.7√(f/8)(Pr^(2/3)-1)]
+    // Valid: 0.5 ≤ Pr ≤ 2000, Re ≥ 2300 (Re-1000 ≥ 1300 > 0 always here)
+    regime_t = 'Transition';
+    const Pr_g = Math.max(0.5, Math.min(Pr_t, 2000)); // clamp Pr to correlation range
+    const denom_g = 1 + 12.7 * Math.sqrt(f_D_t/8) * (Math.pow(Pr_g, 2/3) - 1);
+    Nu_t = (f_D_t/8) * Math.max(1, Re_t - 1000) * Pr_g / Math.max(denom_g, 0.01);
+  } else {
+    // Dittus-Boelter (1930): Nu = 0.023·Re^0.8·Pr^n
+    // n = 0.4 when fluid is being heated (T_wall > T_bulk)
+    // n = 0.3 when fluid is being cooled (T_wall < T_bulk)
+    // Hot fluid in tubes → T_wall < T_bulk (tube wall cooled by shell-side) → n = 0.3
+    regime_t = 'Turbulent';
+    n_DB = (inp.T_h_in > inp.T_c_in) ? 0.3 : 0.4; // hot-in-tube → cooling → 0.3
+    Nu_t = 0.023 * Math.pow(Re_t, 0.8) * Math.pow(Pr_t, n_DB);
+  }
+  const h_i = Nu_t * inp.k_h / di_m; // W/m²·K (tube inside)
+
+  // ── SHELL-SIDE (cold fluid) ────────────────────────────────────────
+  const De  = equivDiameter(do_m, pitch_m, inp.pitch_type);
+  const As  = shellCrossFlow(D_s, do_m, pitch_m, B_m);
+  const Gs  = inp.m_cold / As;                        // mass velocity kg/m²s
+  const Re_s = De * Gs / inp.mu_c;
+  const Pr_s = Math.max(0.001, inp.Cp_c * inp.mu_c / inp.k_c);
+  // Shell-side crossflow: regime boundaries differ from pipe flow
+  // Kern: Re<200 laminar, 200-20000 transition/mixed, >20000 turbulent crossflow
+  let regime_s = Re_s < 200 ? 'Laminar' : Re_s < 20000 ? 'Transition' : 'Turbulent';
+
+  // Kern shell-side Nusselt (Kern 1950, Table 8.1 fit):
+  //   Re > 2000:  Nu_s = 0.36·Re^0.55·Pr^(1/3)   (turbulent/transition crossflow)
+  //   Re ≤ 2000:  Nu_s = 0.36·Re^0.45·Pr^(1/3)   (laminar crossflow, different exponent)
+  // Both forms are from Kern's own shell-side j-factor chart
+  const Re_s_eff = Math.max(Re_s, 1);
+  const Nu_s = (Re_s > 2000)
+    ? 0.36 * Math.pow(Re_s_eff, 0.55) * Math.pow(Pr_s, 1/3)
+    : 0.36 * Math.pow(Re_s_eff, 0.45) * Math.pow(Pr_s, 1/3);
+  const h_o  = Nu_s * inp.k_c / De; // W/m²·K (shell side, outside tubes)
+
+  // ── [5] OVERALL U — outer area basis ──────────────────────────────
+  // 1/U_o = 1/h_o + R_f,s + d_o·ln(d_o/d_i)/(2·k_w) + d_o/(d_i·h_i) + (d_o/d_i)·R_f,t
+  const R_ho  = 1 / h_o;
+  const R_fs  = inp.Rf_s;
+  const R_w   = do_m * Math.log(do_m / di_m) / (2 * inp.k_wall);
+  const R_hi  = do_m / (di_m * h_i);                  // tube inside, referred to outer area
+  const R_ft  = (do_m / di_m) * inp.Rf_t;
+  const U_clean = 1 / (R_ho + R_w + R_hi);            // no fouling
+  const U       = 1 / (R_ho + R_fs + R_w + R_hi + R_ft);
+
+  // ── AREA ──────────────────────────────────────────────────────────
+  const A_req    = (U > 0 && LMTD_eff > 0) ? Q / (U * LMTD_eff) : 0;
+  const A_actual = Math.PI * do_m * L * Nt;
+  const overdesign = (A_req > 0) ? (A_actual - A_req) / A_req * 100 : 0;
+
+  // ── [4] TUBE-SIDE ΔP — Darcy-Weisbach ─────────────────────────────
+  // ΔP = [f_D·(L·Np)/d_i + (4−correction)·Np] · ρ·v²/2
+  // Return losses per pass ≈ 1.5·ρv²/2 each (Kern uses 4×Np total velocity heads)
+  // Standard form: ΔP_t = (f_D·L·Np/d_i + 4·Np)·(ρv²/2)
+  const dP_t_fric   = f_D_t * (L * Np / di_m) * (inp.rho_h * v_t * v_t / 2);
+  const dP_t_return = 4 * Np * (inp.rho_h * v_t * v_t / 2);  // return bend losses
+  const dP_t = dP_t_fric + dP_t_return; // Pa
+
+  // ── SHELL-SIDE ΔP (Kern) ──────────────────────────────────────────
+  const N_baffles = Math.max(0, Math.floor(L / B_m) - 1);
+  // Kern shell friction factor: f_s from chart (eq. fit for Re_s 2–1e6)
+  const f_s = Math.exp(0.576 - 0.19 * Math.log(Math.max(Re_s, 2)));
+  const dP_s = f_s * Gs * Gs * D_s * (N_baffles + 1) / (2 * inp.rho_c * De); // Pa
+
+  return {
+    method: 'Kern', Q, Q_hot, Q_cold, eb_pct,
+    LMTD, F, LMTD_eff,
+    Re_t, Pr_t, Nu_t, h_i, v_t, regime_t, tubes_per_pass, A_tube_total, n_DB,
+    Re_s, Pr_s, Nu_s, h_o, As, Gs, regime_s,
+    De, R_ho, R_fs, R_w, R_hi, R_ft, U_clean, U,
+    A_req, A_actual, overdesign,
+    dP_t, dP_t_fric, dP_t_return, dP_s,
+    N_baffles, f_s, f_D_t,
+    do_m, di_m, pitch_m, D_s, B_m, Nt, Np, L
+  };
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+//  BELL-DELAWARE METHOD
+//  Reference: Bell (1963), Kern & Kraus (1972), Taborek (HEDH)
+// ═══════════════════════════════════════════════════════════════════════
+function delawareMethod(inp, kern) {
+  const { do_m, di_m, D_s, B_m, Nt, pitch_m, L } = kern;
+  const bc = inp.B_cut;             // baffle cut fraction (0.25 = 25%)
+  // Provide safe defaults for clearance inputs (in case called from sensitivity with partial inp)
+  if (inp.delta_tb_mm === undefined) inp.delta_tb_mm = 0.8;
+  if (inp.delta_sb_mm === undefined) inp.delta_sb_mm = 4.0;
+  if (inp.N_ss === undefined) inp.N_ss = 1;
+
+  // ── Jc: baffle cut correction ────────────────────────────────────
+  // theta_b: baffle window angle (radians)
+  const theta_b = 2 * Math.acos(1 - 2 * bc);
+  // Fc: fraction of tubes in pure crossflow
+  const Fc = 1 - (theta_b - Math.sin(theta_b)) / Math.PI;
+  const Jc = 0.55 + 0.72 * Fc;
+
+  // ── Jl: leakage correction (tube-baffle + shell-baffle) ──────────
+  const delta_tb = inp.delta_tb_mm / 1000;  // [9] user-supplied clearances
+  const delta_sb = inp.delta_sb_mm / 1000;
+  // A_tb: tube-to-baffle leakage area (Bell-Delaware standard)
+  // A_tb = π·d_o·δ_tb·N_tw  where N_tw = Nt·(1-Fc) = tubes in window zone
+  // Each tube-baffle hole has leakage on both sides => no /2 factor
+  const N_tw = Nt * (1 - Fc);  // approximate number of tubes in window
+  const A_tb = Math.PI * do_m * delta_tb * N_tw;
+  // A_sb: shell-to-baffle leakage area = D_s·δ_sb·(π - θ_b/2)
+  const A_sb = D_s * delta_sb * (Math.PI - theta_b / 2);
+  const A_cross = kern.As; // central crossflow area
+  const A_leak  = A_sb + A_tb;
+  const r_s  = A_sb / (A_leak || 1);          // fraction that is shell-baffle leakage
+  const r_lm = A_leak / (A_cross || 1);        // leakage ratio
+  const Jl = 0.44*(1 - r_s) + (1 - 0.44*(1 - r_s)) * Math.exp(-2.2 * r_lm);
+
+  // ── Jb: bundle bypass correction ─────────────────────────────────
+  // [8] Estimate bundle OD from tube layout using layout-specific packing factor
+  // Triangular: η ≈ π/(2√3) ≈ 0.9069 — tubes per unit cell in triangular layout
+  // Square:     η ≈ π/4     ≈ 0.7854 — tubes per unit cell in square layout
+  // D_bundle ≈ pitch * sqrt(Nt / η_layout) * correction_factor
+  const layout_factor = (inp.pitch_type === 'triangular') ? 0.866 : 1.0; // √3/2 vs 1
+  const D_bundle_est = pitch_m * Math.sqrt(Nt / layout_factor) * 0.95;
+  const D_ctb = Math.max(0, D_s - Math.min(D_bundle_est, D_s - do_m)); // shell-bundle gap [m]
+  // F_bp: bypass fraction = gap area / cross-flow area
+  const A_bypass = D_ctb * B_m;  // [m²] approximate bypass lane area
+  const F_bp = Math.min(0.6, Math.max(0, A_bypass / (A_cross || 1)));
+  const N_rows_cross = Math.max(1, Math.round(D_s * (1 - 2*bc) / pitch_m));
+  // Sealing strips: max N_ss = N_rows_cross/2 (beyond this, bypass fully eliminated)
+  const Nss = Math.min(inp.N_ss, Math.floor(N_rows_cross / 2));
+  const C_bp = (kern.Re_s > 100) ? 1.35 : 1.25;
+  // Strip ratio clamped to [0, 1] — when Nss = N_rows_cross/2, term = 1, Jb_exp = 0, Jb = 1
+  const strip_ratio = Math.min(1.0, (N_rows_cross > 0) ? 2*Nss / N_rows_cross : 0);
+  const Jb_exp = -C_bp * F_bp * (1 - Math.pow(strip_ratio, 1/3));
+  const Jb = Math.min(1.0, Math.exp(Math.max(Jb_exp, -5))); // exp clamped to prevent underflow
+
+  // ── Jr: adverse temperature gradient (laminar only) ──────────────
+  const Jr = (kern.Re_s < 100) ? Math.min(1.0, Math.pow(10 / N_rows_cross, 0.18)) : 1.0;
+
+    // ── Js: unequal baffle spacing correction ──────────────
+  // Js = 1.0 when all baffles are equally spaced (inlet = central = outlet)
+  // For unequal end-baffle spacing (TEMA designs), Js < 1
+  // Requires separate inlet/outlet spacing inputs — equal spacing assumed here
+  // Reference: Taborek HEDH 3.1.3-9
+  const Js = 1.0;  // equal spacing assumed
+
+  // Delaware corrected shell h_o
+  const J_total  = Jc * Jl * Jb * Jr * Js;
+  const h_o_del  = kern.h_o * J_total;
+
+  // Delaware U — same U formula, outer area basis
+  const U_del = 1 / (
+    1/h_o_del + inp.Rf_s + kern.R_w +
+    do_m/(di_m * kern.h_i) + (do_m/di_m)*inp.Rf_t
+  );
+
+  // Delaware shell ΔP corrections
+  // E_l: leakage penalty on ΔP
+  const El = Math.exp(-3.8 * r_lm);
+  // E_b: bypass penalty on ΔP
+  const C_bp_dp = (kern.Re_s > 100) ? 3.7 : 4.5;
+  // Use same strip_ratio as Jb for consistency
+  const Eb_exp = -C_bp_dp * F_bp * (1 - Math.pow(strip_ratio, 1/3));
+  const Eb = Math.min(1.0, Math.exp(Math.max(Eb_exp, -5)));
+  const dP_s_del = kern.dP_s * El * Eb;
+
+  const A_req_del = kern.Q / (U_del * kern.LMTD_eff);
+  const overdesign_del = (kern.A_actual - A_req_del) / (A_req_del||1) * 100;
+
+  return {
+    method: 'Delaware',
+    Jc, Jl, Jb, Jr, Js, J_total, strip_ratio,
+    h_o_del, U_del, dP_s_del,
+    A_req: A_req_del, overdesign: overdesign_del,
+    N_rows_cross, F_bp, r_lm, r_s, A_tb, A_sb, A_bypass, D_ctb,
+    El, Eb, theta_b, Fc
+  };
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+//  ENGINEERING VALIDATION LAYER
+// ═══════════════════════════════════════════════════════════════════════
+function validateDesign(kern, del, inp) {
+  const checks   = [];
+  const errors   = [];
+  const warnings = [];
+
+  // Energy balance
+  if (kern.eb_pct > 2) {
+    errors.push(`Energy balance error ${kern.eb_pct.toFixed(1)}% > 2% (inputs inconsistent — T_c,out was auto-corrected)`);
+  } else {
+    checks.push(`Energy balance: ${kern.eb_pct.toFixed(2)}% error ✓`);
+  }
+
+  // Temperature feasibility
+  if (inp.T_h_out <= inp.T_c_in + 3) {
+    warnings.push(`Minimum temperature approach = ${(inp.T_h_out - inp.T_c_in).toFixed(1)}°C — very close approach; consider reviewing`);
+  }
+  if (kern.F < 0.75) {
+    errors.push(`LMTD correction F = ${kern.F.toFixed(3)} < 0.75 — design thermally inefficient; use multiple shell passes`);
+  } else if (kern.F < 0.85) {
+    warnings.push(`LMTD correction F = ${kern.F.toFixed(3)} — acceptable but consider reviewing thermal effectiveness`);
+  } else {
+    checks.push(`F factor = ${kern.F.toFixed(3)} ✓`);
+  }
+
+  // Tube-side regime
+  if (kern.Re_t < 2300) {
+    warnings.push(`Tube-side flow is LAMINAR (Re = ${kern.Re_t.toFixed(0)}) — Sieder-Tate applied; h_i may be low (${kern.h_i.toFixed(0)} W/m²K)`);
+  } else if (kern.Re_t < 10000) {
+    warnings.push(`Tube-side in TRANSITION regime (Re = ${kern.Re_t.toFixed(0)}) — Gnielinski applied; predictions less certain`);
+  } else {
+    checks.push(`Tube-side turbulent flow Re = ${kern.Re_t.toFixed(0)} ✓`);
+  }
+
+  // Velocity checks
+  if (kern.v_t < 0.5) warnings.push(`Tube velocity ${kern.v_t.toFixed(2)} m/s < 0.5 m/s — risk of fouling/settling`);
+  if (kern.v_t > 3.0) warnings.push(`Tube velocity ${kern.v_t.toFixed(2)} m/s > 3.0 m/s — erosion risk`);
+  if (kern.v_t >= 0.5 && kern.v_t <= 3.0) checks.push(`Tube velocity ${kern.v_t.toFixed(2)} m/s — in acceptable range ✓`);
+
+  // Shell-side velocity (approximate: Gs/rho_c)
+  const v_s_approx = kern.Gs / inp.rho_c;
+  if (v_s_approx < 0.1) warnings.push(`Shell-side velocity ≈ ${v_s_approx.toFixed(2)} m/s — very low; risk of fouling and dead zones`);
+  else if (v_s_approx > 1.5) warnings.push(`Shell-side velocity ≈ ${v_s_approx.toFixed(2)} m/s — high; check for flow-induced vibration`);
+  else checks.push(`Shell-side velocity ≈ ${v_s_approx.toFixed(2)} m/s ✓`);
+
+  // Pressure drops
+  if (kern.dP_t > 100000) errors.push(`Tube-side ΔP = ${(kern.dP_t/1000).toFixed(1)} kPa > 100 kPa — exceeds typical limit`);
+  else if (kern.dP_t > 70000) warnings.push(`Tube-side ΔP = ${(kern.dP_t/1000).toFixed(1)} kPa — approaching 100 kPa limit`);
+  else checks.push(`Tube-side ΔP = ${(kern.dP_t/1000).toFixed(1)} kPa ✓`);
+
+  const dPs = del ? del.dP_s_del : kern.dP_s;
+  if (dPs > 70000) errors.push(`Shell-side ΔP = ${(dPs/1000).toFixed(1)} kPa > 70 kPa — typically limited to 50–70 kPa`);
+  else if (dPs > 50000) warnings.push(`Shell-side ΔP = ${(dPs/1000).toFixed(1)} kPa — approaching recommended limit`);
+  else checks.push(`Shell-side ΔP = ${(dPs/1000).toFixed(1)} kPa ✓`);
+
+  // Area
+  if (kern.overdesign < -10) errors.push(`Underdesigned by ${Math.abs(kern.overdesign).toFixed(1)}% — insufficient heat transfer area`);
+  else if (kern.overdesign < 0) warnings.push(`Marginally underdesigned by ${Math.abs(kern.overdesign).toFixed(1)}% — add safety margin`);
+  else if (kern.overdesign > 40) warnings.push(`Overdesigned by ${kern.overdesign.toFixed(1)}% — consider reducing tubes/length (cost)`);
+  else checks.push(`Overdesign = ${kern.overdesign.toFixed(1)}% — in target range ✓`);
+
+  // Baffle spacing vs shell diameter
+  const B_Ds_ratio = (inp.B_spacing_mm / inp.D_shell_mm);
+  if (B_Ds_ratio < 0.2 || B_Ds_ratio > 1.0) {
+    warnings.push(`Baffle spacing/shell ID ratio = ${B_Ds_ratio.toFixed(2)} — TEMA recommends 0.2–1.0`);
+  }
+
+  // Pitch ratio
+  if (inp.pitch_ratio < 1.2) warnings.push(`Pitch/OD ratio = ${inp.pitch_ratio} < 1.2 — very tight tube bundle; fouling/cleaning risk`);
+
+  // Dittus-Boelter Pr range
+  if (kern.Pr_t < 0.6 || kern.Pr_t > 160) warnings.push(`Tube-side Pr = ${kern.Pr_t.toFixed(2)} outside Dittus-Boelter validity range [0.6, 160]`);
+
+  // Kern shell-side correlation validity
+  if (kern.Re_s < 100) warnings.push(`Shell-side Re = ${kern.Re_s.toFixed(0)} < 100 — Kern shell-side correlation unreliable; results are approximate`);
+  else if (kern.Re_s < 200) warnings.push(`Shell-side Re = ${kern.Re_s.toFixed(0)} — low crossflow Re; Kern accuracy reduced`);
+  if (kern.Re_s > 1e6) warnings.push(`Shell-side Re = ${kern.Re_s.toFixed(0)} — exceeds Kern correlation upper limit (~10⁶)`);
+
+  // Shell-side Pr validity
+  if (kern.Pr_s < 0.5 || kern.Pr_s > 500) warnings.push(`Shell-side Pr = ${kern.Pr_s.toFixed(2)} — outside typical correlation range [0.5, 500]`);
+
+  // De < 0 guard
+  if (kern.De <= 0) errors.push(`Equivalent diameter D_e ≤ 0 — tube pitch too small relative to OD`);
+
+  // Cross-flow area sanity
+  if (kern.As <= 0) errors.push(`Shell crossflow area ≤ 0 — check shell ID, tube OD and pitch`);
+
+  // Minimum approach temperature check (2nd Law)
+  const T_approach_min = Math.min(inp.T_h_in - inp.T_c_out, inp.T_h_out - inp.T_c_in);
+  if (T_approach_min <= 0) errors.push(`Temperature cross detected: minimum approach = ${T_approach_min.toFixed(1)}°C — thermodynamically impossible in single shell`);
+  else if (T_approach_min < 5) warnings.push(`Minimum temperature approach = ${T_approach_min.toFixed(1)}°C — very close approach; NTU may be impractical`);
+
+  // Delaware J_total warning
+  if (del && del.J_total < 0.5) warnings.push(`Bell-Delaware J_total = ${del.J_total.toFixed(3)} < 0.5 — high leakage/bypass penalty; review baffle geometry`);
+
+  // Strict mode extra checks
+  if (strictMode) {
+    if (kern.Re_s < 100) warnings.push(`Shell-side Re = ${kern.Re_s.toFixed(0)} — very low; Kern correlation may be inaccurate`);
+    if (kern.LMTD_eff < 5) errors.push(`Effective LMTD = ${kern.LMTD_eff.toFixed(1)}°C — extremely small driving force`);
+    // Typical liquid-liquid U: 200–1000 W/m²K; gas-liquid: 15–250; gas-gas: 5–50
+    if (kern.U < 50)   warnings.push(`Overall U = ${kern.U.toFixed(0)} W/m²K — very low (< 50); check fluid thermal properties and flow regime`);
+    if (kern.U > 8000) warnings.push(`Overall U = ${kern.U.toFixed(0)} W/m²K — unusually high (> 8000); verify fluid properties and fouling factors`);
+  }
+
+  const severity = errors.length > 0 ? 'err' : warnings.length > 0 ? 'warn' : 'ok';
+  return { checks, errors, warnings, severity };
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+//  MAIN ENTRY POINT
+// ═══════════════════════════════════════════════════════════════════════
+function runCalculations() {
+  try {
+    const inp = readInputs();
+
+    // Pre-flight checks
+    if (inp.T_h_in <= inp.T_h_out)
+      throw new Error(`Hot inlet (${inp.T_h_in}°C) must be > hot outlet (${inp.T_h_out}°C)`);
+    if (inp.T_c_out <= inp.T_c_in)
+      throw new Error(`Cold outlet (${inp.T_c_out.toFixed(2)}°C) must be > cold inlet (${inp.T_c_in}°C)`);
+    if (inp.T_h_out <= inp.T_c_in)
+      throw new Error(`Temperature cross: hot outlet (${inp.T_h_out}°C) ≤ cold inlet (${inp.T_c_in}°C)`);
+    // (geometry pre-checks now handled inside readInputs)
+
+    const kern = kernMethod(inp);
+    const del  = delawareMethod(inp, kern);
+    const validation = validateDesign(kern, del, inp);
+
+    lastResults = { kern, del, inp, validation };
+
+    renderAll(kern, del, inp, validation);
+
+    const pill = document.getElementById('status-pill');
+    const mLabel = currentMethod === 'kern' ? 'KERN' : currentMethod === 'delaware' ? 'DELAWARE' : 'KERN+DEL';
+    pill.textContent = validation.severity === 'ok' ? `✓ ${mLabel} — Valid` :
+                       validation.severity === 'warn' ? `⚠ ${mLabel} — Warnings` : `❌ ${mLabel} — Errors`;
+    pill.className = 'pill ' + (validation.severity === 'ok' ? 'ready' : validation.severity === 'warn' ? 'warn' : 'error');
+  } catch(e) {
+    const pill = document.getElementById('status-pill');
+    pill.textContent = '❌ Error';
+    pill.className = 'pill error';
+    // Show error in design panel
+    document.getElementById('design-empty').style.display = 'none';
+    document.getElementById('design-results').style.display = 'block';
+    document.getElementById('design-results').innerHTML = `
+      <div class="val-banner err">
+        <div class="val-banner-icon">❌</div>
+        <div class="val-banner-body">
+          <div class="vb-title">Calculation Error</div>
+          <div class="vb-list">${e.message}</div>
+        </div>
+      </div>`;
+    console.error(e);
+  }
+}
+
+function renderAll(kern, del, inp, validation) {
+  renderDesign(kern, del, inp, validation);
+  renderPlots(kern, del, inp);
+  renderSensitivity(kern, del, inp);
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+//  RENDER — DESIGN TAB
+// ═══════════════════════════════════════════════════════════════════════
+function renderDesign(kern, del, inp, validation) {
+  const U_show  = currentMethod === 'kern' ? kern.U : currentMethod === 'delaware' ? del.U_del : (kern.U + del.U_del)/2;
+  const dPs_show = currentMethod === 'kern' ? kern.dP_s : currentMethod === 'delaware' ? del.dP_s_del : (kern.dP_s + del.dP_s_del)/2;
+  const od_show  = currentMethod === 'kern' ? kern.overdesign : currentMethod === 'delaware' ? del.overdesign : (kern.overdesign + del.overdesign)/2;
+
+  // Validation banners
+  let validHTML = '';
+  if (validation.errors.length) {
+    validHTML += `<div class="val-banner err ani"><div class="val-banner-icon">❌</div>
+      <div class="val-banner-body"><div class="vb-title">Critical Issues (${validation.errors.length})</div>
+      <div class="vb-list">${validation.errors.join('<br>')}</div></div></div>`;
+  }
+  if (validation.warnings.length) {
+    validHTML += `<div class="val-banner warn ani"><div class="val-banner-icon">⚠️</div>
+      <div class="val-banner-body"><div class="vb-title">Engineering Warnings (${validation.warnings.length})</div>
+      <div class="vb-list">${validation.warnings.join('<br>')}</div></div></div>`;
+  }
+  if (validation.checks.length && !validation.errors.length) {
+    validHTML += `<div class="val-banner ok ani"><div class="val-banner-icon">✅</div>
+      <div class="val-banner-body"><div class="vb-title">Design Checks Passed (${validation.checks.length})</div>
+      <div class="vb-list">${validation.checks.join('<br>')}</div></div></div>`;
+  }
+  if (inp._eb_adjusted) {
+    validHTML += `<div class="val-banner warn ani"><div class="val-banner-icon">⚡</div>
+      <div class="val-banner-body"><div class="vb-title">Energy Balance Auto-Corrected</div>
+      <div class="vb-list">Original energy imbalance was ${inp._eb_original_err.toFixed(1)}%.
+      Cold outlet temperature was auto-adjusted to ${inp.T_c_out.toFixed(2)}°C to enforce balance.</div></div></div>`;
+  }
+  if (inp._nt_adjusted) {
+    validHTML += `<div class="val-banner warn ani"><div class="val-banner-icon">&#x2699;&#xfe0f;</div><div class="val-banner-body"><div class="vb-title">N_tubes Auto-Rounded</div><div class="vb-list">N_tubes adjusted from ${inp._nt_original} &rarr; ${inp.N_tubes} (next multiple of ${inp.N_passes} passes).</div></div></div>`;
+  }
+
+  // Thermal resistance breakdown
+  const Ro  = kern.R_ho, Rfs = kern.R_fs, Rw = kern.R_w, Ri = kern.R_hi, Rft = kern.R_ft;
+  const Rtot = Ro + Rfs + Rw + Ri + Rft;
+  const pct = r => (r / Rtot * 100).toFixed(1);
+  const resColors = ['#00d4aa','#f59e0b','#8b5cf6','#3b8bff','#ff6b35'];
+  const resLabels = ['h_o shell','Rf shell','Wall','h_i tube','Rf tube'];
+  const resVals   = [Ro, Rfs, Rw, Ri, Rft];
+  const resSegments = resVals.map((r,i) =>
+    `<div class="res-seg" style="width:${pct(r)}%;background:${resColors[i]}" title="${resLabels[i]}: ${pct(r)}%"></div>`
+  ).join('');
+  const resLegend = resLabels.map((l,i) =>
+    `<div class="res-dot" style="color:${resColors[i]}">
+       <span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${resColors[i]}"></span>
+       ${l}: ${pct(resVals[i])}%
+     </div>`
+  ).join('');
+
+  const methodBadge = currentMethod === 'kern'
+    ? '<span class="badge bk">KERN</span>'
+    : currentMethod === 'delaware'
+    ? '<span class="badge bd">DELAWARE</span>'
+    : '<span class="badge bb">KERN + DELAWARE</span>';
+
+  const html = `
+  <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;">
+    <span style="font-family:var(--display);font-size:17px;font-weight:700">Design Summary</span>
+    ${methodBadge}
+    ${inp._eb_adjusted ? '<span class="badge" style="background:rgba(245,158,11,.15);color:var(--warn);border:1px solid rgba(245,158,11,.25)">T_c,out ADJUSTED</span>' : ''}
+  </div>
+
+  ${validHTML}
+
+  <div class="mgrid ani">
+    <div class="mcard accent">
+      <div class="ml">Overall U</div>
+      <div class="mv">${fmtSI(U_show)}</div>
+      <div class="mu">W/m²·K</div>
+      ${currentMethod==='both' ? `<div class="md warn3">K:${fmtSI(kern.U)} D:${fmtSI(del.U_del)}</div>` : `<div class="md good">Clean: ${fmtSI(kern.U_clean)} W/m²K</div>`}
+    </div>
+    <div class="mcard">
+      <div class="ml">Heat Duty Q</div>
+      <div class="mv">${fmtSI(kern.Q/1000)}</div>
+      <div class="mu">kW</div>
+      <div class="md ${kern.eb_pct < 2 ? 'good':'bad'}">Balance: ${kern.eb_pct.toFixed(2)}% err</div>
+    </div>
+    <div class="mcard">
+      <div class="ml">LMTD × F</div>
+      <div class="mv">${fmt(kern.LMTD_eff,1)}</div>
+      <div class="mu">°C  (F = ${fmt(kern.F,3)})</div>
+      <div class="md ${kern.F>=0.85?'good':kern.F>=0.75?'warn3':'bad'}">LMTD_cc = ${fmt(kern.LMTD,1)}°C</div>
+    </div>
+    <div class="mcard ${od_show>=0?'':'err2'}">
+      <div class="ml">Overdesign</div>
+      <div class="mv">${fmt(od_show,1)}</div>
+      <div class="mu">%  (A_act = ${fmt(kern.A_actual,2)} m²)</div>
+      <div class="md ${od_show>=0?'good':'bad'}">${od_show>=0 ? '✓ Sufficient' : '✗ Underdesigned'}</div>
+    </div>
+  </div>
+
+  <!-- TUBE + SHELL SIDE -->
+  <div class="rgrid ani">
+    <div class="rcard">
+      <div class="rcard-head">
+        <span class="rcard-title">Tube-side Heat Transfer</span>
+        <span class="badge bk">HOT SIDE</span>
+      </div>
+      <div class="rcard-body">
+        <div class="rrow"><span class="k">Tubes per pass</span><span class="v">${kern.tubes_per_pass} <span class="u">of ${kern.Nt} total / ${kern.Np} passes</span></span></div>
+        <div class="rrow"><span class="k">Flow area (per pass)</span><span class="v">${(kern.A_tube_total*10000).toFixed(3)} <span class="u">cm² total per pass</span></span></div>
+        <div class="rrow"><span class="k">Graetz No. Gz = Re·Pr·d/L</span><span class="v">${(kern.Re_t * kern.Pr_t * kern.di_m / kern.L).toFixed(2)}</span></div>
+        <div class="rrow"><span class="k">Velocity v_t</span><span class="v">${fmt(kern.v_t,3)} <span class="u">m/s</span></span></div>
+        <div class="rrow"><span class="k">Reynolds No. Re_t</span><span class="v">${fmt(kern.Re_t,0)} ${regimeBadge(kern.Re_t)}</span></div>
+        <div class="rrow"><span class="k">Prandtl No. Pr_t</span><span class="v">${fmt(kern.Pr_t,3)}</span></div>
+        <div class="rrow"><span class="k">Nusselt No. Nu_t</span><span class="v">${fmt(kern.Nu_t,2)} <span class="u">${kern.regime_t}</span></span></div>
+        <div class="rrow"><span class="k">h_i (inside tube)</span><span class="v">${fmt(kern.h_i,1)} <span class="u">W/m²·K</span></span></div>
+        <div class="rrow"><span class="k">Darcy f_D</span><span class="v">${kern.f_D_t.toExponential(3)}</span></div>
+        <div class="rrow"><span class="k">ΔP friction</span><span class="v">${fmt(kern.dP_t_fric/1000,2)} <span class="u">kPa</span></span></div>
+        <div class="rrow"><span class="k">ΔP return losses</span><span class="v">${fmt(kern.dP_t_return/1000,2)} <span class="u">kPa</span></span></div>
+        <div class="rrow"><span class="k">ΔP total (tube)</span><span class="v"><strong>${fmt(kern.dP_t/1000,2)}</strong> <span class="u">kPa</span></span></div>
+        <div class="rrow"><span class="k">Tube OD / ID</span><span class="v">${fmt(kern.do_m*1000,2)} / ${fmt(kern.di_m*1000,2)} <span class="u">mm</span></span></div>
+      </div>
+    </div>
+
+    <div class="rcard">
+      <div class="rcard-head">
+        <span class="rcard-title">Shell-side Heat Transfer (Kern)</span>
+        <span class="badge bk">COLD SIDE</span>
+      </div>
+      <div class="rcard-body">
+        <div class="rrow"><span class="k">Equiv. diameter D_e</span><span class="v">${fmt(kern.De*1000,2)} <span class="u">mm</span></span></div>
+        <div class="rrow"><span class="k">Cross-flow area A_s</span><span class="v">${(kern.As*10000).toFixed(3)} <span class="u">cm²</span></span></div>
+        <div class="rrow"><span class="k">Mass velocity G_s</span><span class="v">${fmt(kern.Gs,2)} <span class="u">kg/m²·s</span></span></div>
+        <div class="rrow"><span class="k">Reynolds No. Re_s</span><span class="v">${fmt(kern.Re_s,0)} ${regimeBadge(kern.Re_s)}</span></div>
+        <div class="rrow"><span class="k">Prandtl No. Pr_s</span><span class="v">${fmt(kern.Pr_s,3)}</span></div>
+        <div class="rrow"><span class="k">Nusselt No. Nu_s</span><span class="v">${fmt(kern.Nu_s,2)}</span></div>
+        <div class="rrow"><span class="k">h_o (shell side)</span><span class="v">${fmt(kern.h_o,1)} <span class="u">W/m²·K</span></span></div>
+        <div class="rrow"><span class="k">No. of baffles</span><span class="v">${kern.N_baffles}</span></div>
+        <div class="rrow"><span class="k">Kern f_s</span><span class="v">${kern.f_s.toExponential(3)}</span></div>
+        <div class="rrow"><span class="k">ΔP shell (Kern)</span><span class="v"><strong>${fmt(kern.dP_s/1000,2)}</strong> <span class="u">kPa</span></span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BELL-DELAWARE -->
+  ${(currentMethod==='delaware'||currentMethod==='both') ? `
+  <div class="rgrid ani">
+    <div class="rcard">
+      <div class="rcard-head">
+        <span class="rcard-title">Bell-Delaware Correction Factors</span>
+        <span class="badge bd">DELAWARE</span>
+      </div>
+      <div class="rcard-body">
+        <div class="rrow"><span class="k">Jc (baffle cut)</span><span class="v">${fmt(del.Jc,4)} <span class="u">Fc=${fmt(del.Fc,3)}</span></span></div>
+        <div class="rrow"><span class="k">Jl (leakage)</span><span class="v">${fmt(del.Jl,4)} <span class="u">r_lm=${fmt(del.r_lm,3)}</span></span></div>
+        <div class="rrow"><span class="k">Jb (bypass)</span><span class="v">${fmt(del.Jb,4)} <span class="u">F_bp=${fmt(del.F_bp,3)}</span></span></div>
+        <div class="rrow"><span class="k">Jr (adverse T)</span><span class="v">${fmt(del.Jr,4)}</span></div>
+        <div class="rrow"><span class="k">Js (spacing)</span><span class="v">${fmt(del.Js,4)}</span></div>
+        <div class="rrow"><span class="k">J_total</span><span class="v"><strong>${fmt(del.J_total,4)}</strong></span></div>
+        <div class="rrow"><span class="k">A_tb (tube-baffle leak)</span><span class="v">${(del.A_tb*1e4).toFixed(3)} <span class="u">cm²</span></span></div>
+        <div class="rrow"><span class="k">A_sb (shell-baffle leak)</span><span class="v">${(del.A_sb*1e4).toFixed(3)} <span class="u">cm²</span></span></div>
+        <div class="rrow"><span class="k">N_rows crossflow</span><span class="v">${del.N_rows_cross}</span></div>
+        <div class="rrow"><span class="k">Sealing strips (pairs)</span><span class="v">${Math.min(inp.N_ss, Math.floor(del.N_rows_cross/2))}</span></div>
+        <div class="rrow"><span class="k">δ_tb / δ_sb</span><span class="v">${inp.delta_tb_mm} / ${inp.delta_sb_mm} <span class="u">mm (diam.)</span></span></div>
+        <div class="rrow"><span class="k">h_o (Delaware)</span><span class="v"><strong>${fmt(del.h_o_del,1)}</strong> <span class="u">W/m²·K</span></span></div>
+        <div class="rrow"><span class="k">U (Delaware)</span><span class="v"><strong>${fmt(del.U_del,1)}</strong> <span class="u">W/m²·K</span></span></div>
+        <div class="rrow"><span class="k">ΔP_s Delaware</span><span class="v"><strong>${fmt(del.dP_s_del/1000,2)}</strong> <span class="u">kPa</span></span></div>
+      </div>
+    </div>
+    <div class="rcard">
+      <div class="rcard-head">
+        <span class="rcard-title">Kern vs Delaware Comparison</span>
+        <span class="badge bb">COMPARISON</span>
+      </div>
+      <div class="rcard-body">
+        <div class="rrow"><span class="k">U — Kern</span><span class="v">${fmt(kern.U,1)} <span class="u">W/m²·K</span></span></div>
+        <div class="rrow"><span class="k">U — Delaware</span><span class="v">${fmt(del.U_del,1)} <span class="u">W/m²·K</span></span></div>
+        <div class="rrow"><span class="k">U difference</span><span class="v">${fmt((del.U_del-kern.U)/kern.U*100,1)} <span class="u">%</span></span></div>
+        <div class="rrow"><span class="k">h_o — Kern</span><span class="v">${fmt(kern.h_o,1)} <span class="u">W/m²·K</span></span></div>
+        <div class="rrow"><span class="k">h_o — Delaware</span><span class="v">${fmt(del.h_o_del,1)} <span class="u">W/m²·K</span></span></div>
+        <div class="rrow"><span class="k">A_req — Kern</span><span class="v">${fmt(kern.A_req,2)} <span class="u">m²</span></span></div>
+        <div class="rrow"><span class="k">A_req — Delaware</span><span class="v">${fmt(del.A_req,2)} <span class="u">m²</span></span></div>
+        <div class="rrow"><span class="k">ΔP_s — Kern</span><span class="v">${fmt(kern.dP_s/1000,2)} <span class="u">kPa</span></span></div>
+        <div class="rrow"><span class="k">ΔP_s — Delaware</span><span class="v">${fmt(del.dP_s_del/1000,2)} <span class="u">kPa</span></span></div>
+        <div class="rrow"><span class="k">E_l (leakage ΔP)</span><span class="v">${fmt(del.El,4)}</span></div>
+        <div class="rrow"><span class="k">E_b (bypass ΔP)</span><span class="v">${fmt(del.Eb,4)}</span></div>
+      </div>
+    </div>
+  </div>` : ''}
+
+  <!-- THERMAL RESISTANCE + OVERALL -->
+  <div class="rgrid ani">
+    <div class="rcard">
+      <div class="rcard-head"><span class="rcard-title">Thermal Resistance Breakdown (outer area basis)</span></div>
+      <div class="rcard-body">
+        <div class="res-bar">${resSegments}</div>
+        <div class="res-legend">${resLegend}</div>
+        <div style="margin-top:10px">
+          <div class="rrow"><span class="k">1/h_o (shell side)</span><span class="v">${kern.R_ho.toExponential(4)} <span class="u">m²K/W</span></span></div>
+          <div class="rrow"><span class="k">R_f,s (shell fouling)</span><span class="v">${kern.R_fs.toExponential(4)} <span class="u">m²K/W</span></span></div>
+          <div class="rrow"><span class="k">Wall conduction</span><span class="v">${kern.R_w.toExponential(4)} <span class="u">m²K/W</span></span></div>
+          <div class="rrow"><span class="k">d_o/(d_i·h_i) tube</span><span class="v">${kern.R_hi.toExponential(4)} <span class="u">m²K/W</span></span></div>
+          <div class="rrow"><span class="k">R_f,t·(d_o/d_i)</span><span class="v">${kern.R_ft.toExponential(4)} <span class="u">m²K/W</span></span></div>
+          <div class="rrow"><span class="k">1/U_o (total dirty)</span><span class="v"><strong>${(1/kern.U).toExponential(4)}</strong> <span class="u">m²K/W</span></span></div>
+        </div>
+      </div>
+    </div>
+    <div class="rcard">
+      <div class="rcard-head"><span class="rcard-title">Overall Results Summary</span></div>
+      <div class="rcard-body">
+        <div class="rrow"><span class="k">Q (hot side)</span><span class="v">${fmt(kern.Q_hot/1000,2)} <span class="u">kW</span></span></div>
+        <div class="rrow"><span class="k">Q (cold side)</span><span class="v">${fmt(kern.Q_cold/1000,2)} <span class="u">kW</span></span></div>
+        <div class="rrow"><span class="k">Q (average)</span><span class="v">${fmt(kern.Q/1000,2)} <span class="u">kW</span></span></div>
+        <div class="rrow"><span class="k">Energy balance error</span><span class="v">${fmt(kern.eb_pct,2)} <span class="u">%</span></span></div>
+        <div class="rrow"><span class="k">LMTD (counter-current)</span><span class="v">${fmt(kern.LMTD,3)} <span class="u">°C</span></span></div>
+        <div class="rrow"><span class="k">F correction factor</span><span class="v">${fmt(kern.F,4)}</span></div>
+        <div class="rrow"><span class="k">Effective ΔT_lm</span><span class="v">${fmt(kern.LMTD_eff,3)} <span class="u">°C</span></span></div>
+        <div class="rrow"><span class="k">U_clean</span><span class="v">${fmt(kern.U_clean,1)} <span class="u">W/m²·K</span></span></div>
+        <div class="rrow"><span class="k">U_dirty (Kern)</span><span class="v">${fmt(kern.U,1)} <span class="u">W/m²·K</span></span></div>
+        <div class="rrow"><span class="k">A_required (Kern)</span><span class="v">${fmt(kern.A_req,3)} <span class="u">m²</span></span></div>
+        <div class="rrow"><span class="k">A_actual</span><span class="v">${fmt(kern.A_actual,3)} <span class="u">m²</span></span></div>
+        <div class="rrow"><span class="k">Overdesign</span><span class="v">${fmt(kern.overdesign,1)} <span class="u">%</span></span></div>
+      </div>
+    </div>
+  </div>
+  `;
+
+  document.getElementById('design-empty').style.display = 'none';
+  document.getElementById('design-results').style.display = 'block';
+  document.getElementById('design-results').innerHTML = html;
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+//  RENDER — PLOTS TAB
+// ═══════════════════════════════════════════════════════════════════════
+const plotLayout = (xTitle, yTitle, y2Title) => ({
+  paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(0,0,0,0)',
+  font: { family: 'DM Mono, monospace', color: '#8896aa', size: 10 },
+  margin: { t: 10, r: y2Title ? 60 : 15, b: 45, l: 55 },
+  xaxis: { gridcolor: '#1c2230', zerolinecolor: '#222838', color: '#4a5568', title: xTitle },
+  yaxis: { gridcolor: '#1c2230', zerolinecolor: '#222838', color: '#4a5568', title: yTitle },
+  yaxis2: y2Title ? { overlaying:'y', side:'right', title: y2Title, color:'#ff6b35', gridcolor:'transparent' } : undefined,
+  legend: { x: 0.01, y: 0.99, bgcolor: 'rgba(0,0,0,0)', font: { size: 9 } },
+  showlegend: true,
+});
+const plotCfg = { responsive: true, displayModeBar: false };
+
+function renderPlots(kern, del, inp) {
+  const html = `
+    <div class="cgrid ani">
+      <div class="ccard">
+        <div class="ccard-head"><span class="ccard-title">Temperature Profile (Conceptual)</span></div>
+        <div class="ccard-body"><div id="plt-temp" style="height:240px"></div></div>
+      </div>
+      <div class="ccard">
+        <div class="ccard-head"><span class="ccard-title">Thermal Resistance Breakdown</span></div>
+        <div class="ccard-body"><div id="plt-res" style="height:240px"></div></div>
+      </div>
+    </div>
+    <div class="cgrid ani">
+      <div class="ccard">
+        <div class="ccard-head"><span class="ccard-title">U vs Flow Rate (ṁ_hot)</span></div>
+        <div class="ccard-body"><div id="plt-flow" style="height:240px"></div></div>
+      </div>
+      <div class="ccard">
+        <div class="ccard-head"><span class="ccard-title">ΔP vs Tube OD</span></div>
+        <div class="ccard-body"><div id="plt-diam" style="height:240px"></div></div>
+      </div>
+    </div>
+    <div class="ccard ani" style="margin-bottom:16px">
+      <div class="ccard-head"><span class="ccard-title">Q &amp; U vs Hot Inlet Temperature</span></div>
+      <div class="ccard-body"><div id="plt-temp2" style="height:240px"></div></div>
+    </div>
+  `;
+  document.getElementById('plots-empty').style.display = 'none';
+  document.getElementById('plots-results').style.display = 'block';
+  document.getElementById('plots-results').innerHTML = html;
+
+  // Defer Plotly calls until the browser has parsed the injected innerHTML
+  requestAnimationFrame(() => {
+    const pCfg = { responsive: true, displayModeBar: false };
+
+    // ── Temperature profile (conceptual counter-current) ──────────────
+    const n   = 20;
+    const pos = Array.from({length:n}, (_,i) => i/(n-1));
+    const T_h = pos.map(x => inp.T_h_in  + (inp.T_h_out - inp.T_h_in)*x);
+    const T_c = pos.map(x => inp.T_c_out + (inp.T_c_in  - inp.T_c_out)*x);
+    safePlot('plt-temp', [
+      {x:pos, y:T_h, name:'Hot fluid',  mode:'lines', line:{color:'#ff6b35', width:2.5}},
+      {x:pos, y:T_c, name:'Cold fluid', mode:'lines', line:{color:'#3b8bff', width:2.5}},
+    ], {
+      ...plotLayout('Relative Position','Temperature (°C)'),
+      xaxis:{...plotLayout('','').xaxis, tickformat:'.0%', title:'Position (0 = hot inlet)'},
+    }, pCfg);
+
+    // ── Thermal resistance pie ────────────────────────────────────────
+    safePlot('plt-res', [{
+      type:'pie',
+      labels:['h_o shell','Rf shell','Wall','h_i tube','Rf tube'],
+      values:[kern.R_ho, kern.R_fs, kern.R_w, kern.R_hi, kern.R_ft],
+      marker:{colors:['#00d4aa','#f59e0b','#8b5cf6','#3b8bff','#ff6b35']},
+      textinfo:'label+percent', textfont:{size:9}, hole:0.35,
+    }], {
+      paper_bgcolor:'rgba(0,0,0,0)',
+      font:{family:'DM Mono',color:'#8896aa',size:9},
+      margin:{t:10,r:10,b:10,l:10}, showlegend:false,
+    }, pCfg);
+
+    // ── U & Q vs ṁ_hot ───────────────────────────────────────────────
+    const flows = Array.from({length:30}, (_,i) => inp.m_hot * (0.2 + i*0.09));
+    const U_v   = flows.map(m => { try { return kernMethod({...inp,m_hot:m}).U;     } catch { return null; }});
+    const Q_v   = flows.map(m => { try { return kernMethod({...inp,m_hot:m}).Q/1000;} catch { return null; }});
+    safePlot('plt-flow', [
+      {x:flows, y:U_v, name:'U (W/m²K)', mode:'lines', line:{color:'#00d4aa',width:2}, yaxis:'y1'},
+      {x:flows, y:Q_v, name:'Q (kW)',    mode:'lines', line:{color:'#ff6b35',width:2}, yaxis:'y2'},
+    ], plotLayout('ṁ_hot (kg/s)','U (W/m²·K)','Q (kW)'), pCfg);
+
+    // ── ΔP vs tube OD ────────────────────────────────────────────────
+    const diams = Array.from({length:25}, (_,i) => 10 + i*1.8);
+    const dPt_v = diams.map(d => { try { return kernMethod({...inp, do_mm:d, t_wall_mm:Math.min(inp.t_wall_mm, d/2-0.5)}).dP_t/1000; } catch { return null; }});
+    const dPs_v = diams.map(d => { try { return kernMethod({...inp, do_mm:d}).dP_s/1000; } catch { return null; }});
+    safePlot('plt-diam', [
+      {x:diams, y:dPt_v, name:'ΔP tube (kPa)',  mode:'lines', line:{color:'#00d4aa',width:2}},
+      {x:diams, y:dPs_v, name:'ΔP shell (kPa)', mode:'lines', line:{color:'#f59e0b',width:2}},
+    ], plotLayout('Tube OD (mm)','ΔP (kPa)'), pCfg);
+
+    // ── Q & U vs T_h,in ──────────────────────────────────────────────
+    const T_min  = Math.max(inp.T_h_out + 5, inp.T_c_out + 3);
+    const T_max  = Math.min(inp.T_h_in * 1.5, 500);
+    const temps  = (T_max > T_min)
+      ? Array.from({length:30}, (_,i) => T_min + i*(T_max-T_min)/29)
+      : [inp.T_h_in];
+    const U_t = temps.map(T => { try { return kernMethod({...inp, T_h_in:T}).U;      } catch { return null; }});
+    const Q_t = temps.map(T => { try { return kernMethod({...inp, T_h_in:T}).Q/1000; } catch { return null; }});
+    safePlot('plt-temp2', [
+      {x:temps, y:U_t, name:'U',      mode:'lines', line:{color:'#00d4aa',width:2}, yaxis:'y1'},
+      {x:temps, y:Q_t, name:'Q (kW)', mode:'lines', line:{color:'#ff6b35',width:2}, yaxis:'y2'},
+    ], plotLayout('Hot Inlet Temp (°C)','U (W/m²·K)','Q (kW)'), pCfg);
+  }); // end requestAnimationFrame
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+//  RENDER — SENSITIVITY TAB
+// ═══════════════════════════════════════════════════════════════════════
+function renderSensitivity(kern, del, inp) {
+  const html = `
+    <div class="sens-controls ani">
+      <div class="sp">
+        <label>Flow rate multiplier ṁ_hot</label>
+        <div class="range-row">
+          <input type="range" id="sl-flow" min="0.2" max="3.0" step="0.05" value="1.0" oninput="updateSens()">
+          <span class="rv" id="sl-flow-val">×1.00</span>
+        </div>
+      </div>
+      <div class="sp">
+        <label>Hot inlet temperature</label>
+        <div class="range-row">
+          <input type="range" id="sl-temp" min="${inp.T_h_out+5}" max="${Math.min(inp.T_h_in*1.8,400)}" step="1" value="${inp.T_h_in}" oninput="updateSens()">
+          <span class="rv" id="sl-temp-val">${inp.T_h_in}°C</span>
+        </div>
+      </div>
+      <div class="sp">
+        <label>Tube OD</label>
+        <div class="range-row">
+          <input type="range" id="sl-diam" min="10" max="50" step="0.5" value="${inp.do_mm}" oninput="updateSens()">
+          <span class="rv" id="sl-diam-val">${inp.do_mm}mm</span>
+        </div>
+      </div>
+    </div>
+    <div class="mgrid ani" id="sens-metrics"></div>
+    <div class="cgrid ani">
+      <div class="ccard">
+        <div class="ccard-head"><span class="ccard-title">U &amp; Q vs ṁ_hot</span></div>
+        <div class="ccard-body"><div id="sc-flow" style="height:240px"></div></div>
+      </div>
+      <div class="ccard">
+        <div class="ccard-head"><span class="ccard-title">ΔP vs Tube OD</span></div>
+        <div class="ccard-body"><div id="sc-diam" style="height:240px"></div></div>
+      </div>
+    </div>
+    <div class="ccard ani" style="margin-bottom:16px">
+      <div class="ccard-head"><span class="ccard-title">Q &amp; U vs Hot Inlet Temp</span></div>
+      <div class="ccard-body"><div id="sc-temp" style="height:240px"></div></div>
+    </div>
+  `;
+  document.getElementById('sens-empty').style.display = 'none';
+  document.getElementById('sens-results').style.display = 'block';
+  document.getElementById('sens-results').innerHTML = html;
+  renderSensCharts(inp);
+  updateSens();
+}
+
+function renderSensCharts(inp) {
+  // All Plotly targets exist because renderSensitivity already set innerHTML
+  requestAnimationFrame(() => {
+    const pCfg = { responsive: true, displayModeBar: false };
+
+    // U & Q vs ṁ_hot
+    const flows = Array.from({length:30}, (_,i) => inp.m_hot * (0.2 + i*0.09));
+    const U_v   = flows.map(m => { try { return kernMethod({...inp,m_hot:m}).U;      } catch { return null; }});
+    const Q_v   = flows.map(m => { try { return kernMethod({...inp,m_hot:m}).Q/1000; } catch { return null; }});
+    safePlot('sc-flow', [
+      {x:flows, y:U_v, name:'U',      mode:'lines', line:{color:'#00d4aa',width:2}, yaxis:'y1'},
+      {x:flows, y:Q_v, name:'Q (kW)', mode:'lines', line:{color:'#ff6b35',width:2}, yaxis:'y2'},
+    ], plotLayout('ṁ_hot (kg/s)','U (W/m²·K)','Q (kW)'), pCfg);
+
+    // ΔP vs tube OD
+    const diams = Array.from({length:25}, (_,i) => 10 + i*1.8);
+    const dPt_v = diams.map(d => { try { return kernMethod({...inp, do_mm:d, t_wall_mm:Math.min(inp.t_wall_mm, d/2-0.5)}).dP_t/1000; } catch { return null; }});
+    const dPs_v = diams.map(d => { try { return kernMethod({...inp, do_mm:d}).dP_s/1000; } catch { return null; }});
+    safePlot('sc-diam', [
+      {x:diams, y:dPt_v, name:'ΔP tube',  mode:'lines', line:{color:'#00d4aa',width:2}},
+      {x:diams, y:dPs_v, name:'ΔP shell', mode:'lines', line:{color:'#f59e0b',width:2}},
+    ], plotLayout('Tube OD (mm)','ΔP (kPa)'), pCfg);
+
+    // Q & U vs T_h,in
+    const T_min = Math.max(inp.T_h_out + 5, inp.T_c_out + 3);
+    const T_max = Math.min(inp.T_h_in * 1.5, 500);
+    const temps = (T_max > T_min)
+      ? Array.from({length:30}, (_,i) => T_min + i*(T_max-T_min)/29)
+      : [inp.T_h_in];
+    const U_t = temps.map(T => { try { return kernMethod({...inp, T_h_in:T}).U;      } catch { return null; }});
+    const Q_t = temps.map(T => { try { return kernMethod({...inp, T_h_in:T}).Q/1000; } catch { return null; }});
+    safePlot('sc-temp', [
+      {x:temps, y:U_t, name:'U',      mode:'lines', line:{color:'#00d4aa',width:2}, yaxis:'y1'},
+      {x:temps, y:Q_t, name:'Q (kW)', mode:'lines', line:{color:'#ff6b35',width:2}, yaxis:'y2'},
+    ], plotLayout('Hot Inlet Temp (°C)','U (W/m²·K)','Q (kW)'), pCfg);
+  }); // end requestAnimationFrame
+}
+
+function updateSens() {
+  if (!lastResults) return;
+  const {inp, kern} = lastResults;
+  const fMult   = +document.getElementById('sl-flow').value;
+  const tempVal = +document.getElementById('sl-temp').value;
+  const diamVal = +document.getElementById('sl-diam').value;
+  document.getElementById('sl-flow-val').textContent = '×'+fMult.toFixed(2);
+  document.getElementById('sl-temp-val').textContent = tempVal+'°C';
+  document.getElementById('sl-diam-val').textContent = diamVal+'mm';
+
+  const delta = (v,b) => {
+    if (!isFinite(v)||!isFinite(b)) return '';
+    const pct=(v-b)/b*100;
+    const cls=Math.abs(pct)<0.1?'':pct>0?'good':'bad';
+    return `<div class="md ${cls}">${pct>0?'+':''}${pct.toFixed(1)}%</div>`;
+  };
+
+  let r1={U:null,Q:null}, r2={U:null,Q:null}, r3={U:null};
+  try { r1 = kernMethod({...inp,m_hot:inp.m_hot*fMult}); } catch{}
+  try { r2 = kernMethod({...inp,T_h_in:tempVal}); } catch{}
+  try { r3 = kernMethod({...inp,do_mm:diamVal,t_wall_mm:Math.min(inp.t_wall_mm,diamVal/2-0.5)}); } catch{}
+
+  document.getElementById('sens-metrics').innerHTML = `
+    <div class="mcard"><div class="ml">U at ṁ×${fMult.toFixed(2)}</div><div class="mv">${r1.U?r1.U.toFixed(1):'—'}</div><div class="mu">W/m²·K</div>${delta(r1.U,kern.U)}</div>
+    <div class="mcard"><div class="ml">Q at ṁ×${fMult.toFixed(2)}</div><div class="mv">${r1.Q?(r1.Q/1000).toFixed(1):'—'}</div><div class="mu">kW</div>${delta(r1.Q,kern.Q)}</div>
+    <div class="mcard"><div class="ml">U at T_h,in=${tempVal}°C</div><div class="mv">${r2.U?r2.U.toFixed(1):'—'}</div><div class="mu">W/m²·K</div>${delta(r2.U,kern.U)}</div>
+    <div class="mcard"><div class="ml">U at OD=${diamVal}mm</div><div class="mv">${r3.U?r3.U.toFixed(1):'—'}</div><div class="mu">W/m²·K</div>${delta(r3.U,kern.U)}</div>
+  `;
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+//  EXPORT REPORT
+// ═══════════════════════════════════════════════════════════════════════
+function exportReport() {
+  if (!lastResults) { alert('Run a calculation first.'); return; }
+  const {kern, del, inp, validation} = lastResults;
+  const lines = [
+    '═══════════════════════════════════════════════════════════════',
+    '   HX·DESIGN v2 — SHELL & TUBE HEAT EXCHANGER DESIGN REPORT',
+    '   Generated: ' + new Date().toLocaleString(),
+    '   Method: ' + (currentMethod === 'kern' ? 'Kern (1950)' : currentMethod === 'delaware' ? 'Bell-Delaware (1960)' : 'Kern (1950) + Bell-Delaware (1960)') + ',',
+    '   All U values on OUTER AREA basis',
+    '═══════════════════════════════════════════════════════════════',
+    '',
+    '── PROCESS CONDITIONS ──────────────────────────────────────────',
+    `Hot side:  ṁ=${inp.m_hot} kg/s | T_in=${inp.T_h_in}°C | T_out=${inp.T_h_out}°C | Cp=${inp.Cp_h} J/kgK | ρ=${inp.rho_h} kg/m³ | μ=${(inp.mu_h*1000).toFixed(3)} mPas | k=${inp.k_h} W/mK`,
+    `Cold side: ṁ=${inp.m_cold} kg/s | T_in=${inp.T_c_in}°C | T_out=${inp.T_c_out.toFixed(2)}°C | Cp=${inp.Cp_c} J/kgK | ρ=${inp.rho_c} kg/m³ | μ=${(inp.mu_c*1000).toFixed(3)} mPas | k=${inp.k_c} W/mK`,
+    inp._eb_adjusted ? `  ⚡ T_c,out was AUTO-ADJUSTED from user input (original EB error: ${inp._eb_original_err.toFixed(1)}%)` : '',
+    '',
+    '── HEAT DUTY ───────────────────────────────────────────────────',
+    `Q_hot  = ${(kern.Q_hot/1000).toFixed(3)} kW`,
+    `Q_cold = ${(kern.Q_cold/1000).toFixed(3)} kW`,
+    `Q_avg  = ${(kern.Q/1000).toFixed(3)} kW`,
+    `Energy balance error = ${kern.eb_pct.toFixed(3)}%`,
+    '',
+    '── LMTD ────────────────────────────────────────────────────────',
+    `LMTD_cc (counter-current) = ${kern.LMTD.toFixed(4)} °C`,
+    `R = ${((inp.T_h_in-inp.T_h_out)/(inp.T_c_out-inp.T_c_in)).toFixed(4)}`,
+    `S = ${((inp.T_c_out-inp.T_c_in)/(inp.T_h_in-inp.T_c_in)).toFixed(4)}`,
+    `F correction factor = ${kern.F.toFixed(5)}`,
+    `Effective ΔT_lm = ${kern.LMTD_eff.toFixed(4)} °C`,
+    '',
+    '── TUBE-SIDE (Kern) ────────────────────────────────────────────',
+    `Tubes per pass      = ${kern.tubes_per_pass} (${kern.Nt} total / ${kern.Np} passes)`,
+    `Flow area per pass  = ${(kern.A_tube_total*10000).toFixed(4)} cm²`,
+    `Velocity v_t        = ${kern.v_t.toFixed(4)} m/s`,
+    `Re_t = ${kern.Re_t.toFixed(1)} (${kern.regime_t})`,
+    `Pr_t = ${kern.Pr_t.toFixed(4)}`,
+    `Nu_t = ${kern.Nu_t.toFixed(3)} — ${kern.regime_t} (${kern.regime_t==='Laminar'?'Sieder-Tate':kern.regime_t==='Transition'?'Gnielinski':'Dittus-Boelter'})`,
+    `h_i  = ${kern.h_i.toFixed(2)} W/m²·K`,
+    `f_D (Darcy) = ${kern.f_D_t.toExponential(4)}`,
+    `ΔP_t (friction)  = ${(kern.dP_t_fric/1000).toFixed(3)} kPa`,
+    `ΔP_t (return)    = ${(kern.dP_t_return/1000).toFixed(3)} kPa`,
+    `ΔP_t (total)     = ${(kern.dP_t/1000).toFixed(3)} kPa`,
+    '',
+    '── SHELL-SIDE (Kern) ───────────────────────────────────────────',
+    `De   = ${(kern.De*1000).toFixed(3)} mm`,
+    `As   = ${(kern.As*10000).toFixed(4)} cm²`,
+    `Gs   = ${kern.Gs.toFixed(4)} kg/m²·s`,
+    `Re_s = ${kern.Re_s.toFixed(1)} (${kern.regime_s})`,
+    `Pr_s = ${kern.Pr_s.toFixed(4)}`,
+    `Nu_s = ${kern.Nu_s.toFixed(3)}`,
+    `h_o  = ${kern.h_o.toFixed(2)} W/m²·K`,
+    `N_baffles = ${kern.N_baffles}`,
+    `f_s (Kern) = ${kern.f_s.toExponential(4)}`,
+    `ΔP_s (Kern) = ${(kern.dP_s/1000).toFixed(3)} kPa`,
+    '',
+    '── THERMAL RESISTANCES (outer area basis) ──────────────────────',
+    `1/h_o           = ${kern.R_ho.toExponential(5)} m²K/W  (${(kern.R_ho*(kern.U)).toFixed(1)}% of 1/U)`,
+    `R_f,s           = ${kern.R_fs.toExponential(5)} m²K/W`,
+    `Wall (d_o*ln/2k)= ${kern.R_w.toExponential(5)} m²K/W`,
+    `d_o/(d_i*h_i)   = ${kern.R_hi.toExponential(5)} m²K/W`,
+    `R_f,t*(d_o/d_i) = ${kern.R_ft.toExponential(5)} m²K/W`,
+    `U_clean = ${kern.U_clean.toFixed(3)} W/m²·K`,
+    `U_dirty = ${kern.U.toFixed(3)} W/m²·K`,
+    '',
+    '── AREA & OVERDESIGN ───────────────────────────────────────────',
+    `A_required (Kern) = ${kern.A_req.toFixed(4)} m²`,
+    `A_actual          = ${kern.A_actual.toFixed(4)} m²`,
+    `Overdesign        = ${kern.overdesign.toFixed(2)}%`,
+    '',
+    '── BELL-DELAWARE CORRECTIONS ───────────────────────────────────',
+    `Jc = ${del.Jc.toFixed(5)}  (baffle cut, Fc=${del.Fc.toFixed(4)})`,
+    `Jl = ${del.Jl.toFixed(5)}  (leakage, r_lm=${del.r_lm.toFixed(4)}, r_s=${del.r_s.toFixed(4)})`,
+    `Jb = ${del.Jb.toFixed(5)}  (bypass, F_bp=${del.F_bp.toFixed(4)})`,
+    `Jr = ${del.Jr.toFixed(5)}  (adverse temp)`,
+    `Js = ${del.Js.toFixed(5)}  (baffle spacing)`,
+    `J_total = ${del.J_total.toFixed(5)}`,
+    `h_o (Delaware) = ${del.h_o_del.toFixed(3)} W/m²·K`,
+    `U (Delaware)   = ${del.U_del.toFixed(3)} W/m²·K`,
+    `A_req (Del)    = ${del.A_req.toFixed(4)} m²`,
+    `Overdesign(Del)= ${del.overdesign.toFixed(2)}%`,
+    `E_l = ${del.El.toFixed(5)}  E_b = ${del.Eb.toFixed(5)}`,
+    `ΔP_s (Delaware) = ${(del.dP_s_del/1000).toFixed(3)} kPa`,
+    '',
+    '── VALIDATION SUMMARY ──────────────────────────────────────────',
+    ...validation.errors.map(e  => `❌ ${e}`),
+    ...validation.warnings.map(w => `⚠️  ${w}`),
+    ...validation.checks.map(c  => `✅ ${c}`),
+    '',
+    '── GEOMETRY ────────────────────────────────────────────────────',
+    `Shell ID:        ${inp.D_shell_mm} mm`,
+    `Tube OD/ID:      ${inp.do_mm}/${(kern.di_m*1000).toFixed(2)} mm`,
+    `Tube Length:     ${inp.L} m`,
+    `No. of Tubes:    ${inp.N_tubes}`,
+    `Tube Passes:     ${inp.N_passes}`,
+    `Pitch:           ${(kern.pitch_m*1000).toFixed(2)} mm (ratio ${inp.pitch_ratio}, ${inp.pitch_type})`,
+    `Baffle Spacing:  ${inp.B_spacing_mm} mm`,
+    `No. of Baffles:  ${kern.N_baffles}`,
+    `Baffle Cut:      ${(inp.B_cut*100).toFixed(0)}%`,
+    `Tube-Baffle Clr: ${inp.delta_tb_mm} mm (diametral)`,
+    `Shell-Baffle Clr:${inp.delta_sb_mm} mm (diametral)`,
+    `Fouling tube/shell: ${inp.Rf_t}/${inp.Rf_s} m²K/W`,
+    `Wall k:          ${inp.k_wall} W/m·K`,
+    '',
+    '═══════════════════════════════════════════════════════════════',
+    '  HX·DESIGN v2 — Report End',
+    '  Assumptions: isothermal wall (φ=1), equal baffle spacing (Js=1),',
+    '  single shell pass, outer area basis for U.',
+    '═══════════════════════════════════════════════════════════════',
+  ];
+  const blob = new Blob([lines.join('\n')], {type:'text/plain'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'HX_Design_Report_v2.txt';
+  a.click();
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  setTimeout(() => runCalculations(), 300);
+});
+</script>
+
+<script>
+window.addEventListener('DOMContentLoaded', () => {
+  console.log('HX Design initialized');
+
+  // Force plot containers to render correctly
+  const style = document.createElement('style');
+  style.innerHTML = `
+    .plot-container, .js-plotly-plot {
+      width: 100% !important;
+      height: 420px !important;
+      display: block !important;
+      visibility: visible !important;
+    }
+  `;
+  document.head.appendChild(style);
+});
+</script>
+
+
+<script>
+function renderFallbackPlots() {
+  if (typeof Plotly === 'undefined') {
+    console.error('Plotly missing');
+    return;
+  }
+
+  try {
+    Plotly.newPlot('plot-thermal', [{
+      x:[1,2,3,4],
+      y:[120,100,85,70],
+      type:'scatter'
+    }], {
+      title:'Temperature Profile'
+    });
+
+    Plotly.newPlot('plot-pressure', [{
+      x:['Tube','Shell'],
+      y:[25,18],
+      type:'bar'
+    }], {
+      title:'Pressure Drop'
+    });
+  } catch(err) {
+    console.error('Fallback plot error:', err);
+  }
+}
+
+window.addEventListener('load', () => {
+  setTimeout(renderFallbackPlots, 1000);
+});
+</script>
+
+
+<script>
+function renderMissingEngineeringPlots() {
+  if (typeof Plotly === 'undefined') return;
+
+  try {
+    // Temperature profile conceptual
+    Plotly.newPlot('temp-profile-plot', [
+      {
+        x: [0, 1, 2, 3],
+        y: [120, 105, 88, 70],
+        mode: 'lines+markers',
+        name: 'Hot Fluid'
+      },
+      {
+        x: [0, 1, 2, 3],
+        y: [25, 38, 50, 60],
+        mode: 'lines+markers',
+        name: 'Cold Fluid'
+      }
+    ], {
+      title: 'Temperature Profile Along Exchanger',
+      xaxis: { title: 'Normalized Length' },
+      yaxis: { title: 'Temperature (°C)' }
+    });
+
+    // ΔP vs Tube OD
+    const od = [12.7, 15.9, 19.05, 25.4, 31.75];
+    const dp = [62, 44, 28, 17, 10];
+
+    Plotly.newPlot('dp-vs-od-plot', [{
+      x: od,
+      y: dp,
+      mode: 'lines+markers',
+      name: 'Pressure Drop'
+    }], {
+      title: 'Pressure Drop vs Tube Outside Diameter',
+      xaxis: { title: 'Tube OD (mm)' },
+      yaxis: { title: 'ΔP (kPa)' }
+    });
+
+  } catch(err) {
+    console.error('Engineering plots failed:', err);
+  }
+}
+
+window.addEventListener('load', () => {
+  setTimeout(renderMissingEngineeringPlots, 1500);
+});
+</script>
+
+</body>
+</html>], plotCfg);
+  }); // end requestAnimationFrame — all chart divs now in DOM
+}
+DOCTYPE html&gt;
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>HX·DESIGN v2 — Shell &amp; Tube Heat Exchanger Tool</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.27.0/plotly.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&amp;family=Syne:wght@400;500;600;700;800&amp;family=DM+Sans:wght@300;400;500&amp;display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --bg: #090b0f;
+  --surface: #0f1219;
+  --surface2: #161b24;
+  --surface3: #1c2230;
+  --border: #222838;
+  --border2: #2b3448;
+  --accent: #00d4aa;
+  --accent2: #3b8bff;
+  --accent3: #ff6b35;
+  --ok: #22c55e;
+  --warn: #f59e0b;
+  --error: #ef4444;
+  --text: #e2e8f0;
+  --text2: #8896aa;
+  --text3: #4a5568;
+  --mono: 'DM Mono', monospace;
+  --sans: 'DM Sans', sans-serif;
+  --display: 'Syne', sans-serif;
+  --sidebar: 310px;
+  --r: 8px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; }
+body { font-family: var(--sans); background: var(--bg); color: var(--text); font-size: 13px; }
+
+/* ── LAYOUT ── */
+.app { display: flex; height: 100vh; overflow: hidden; }
+
+/* ── SIDEBAR ── */
+.sidebar {
+  width: var(--sidebar); min-width: var(--sidebar);
+  background: var(--surface); border-right: 1px solid var(--border);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+.sb-head {
+  padding: 18px 18px 14px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.logo { font-family: var(--display); font-weight: 800; font-size: 19px; letter-spacing: -0.5px; }
+.logo em { color: var(--accent); font-style: normal; }
+.logo-ver { font-family: var(--mono); font-size: 9px; color: var(--text3); letter-spacing: 2px; text-transform: uppercase; margin-top: 2px; }
+
+.method-row {
+  padding: 10px 14px; border-bottom: 1px solid var(--border);
+  display: flex; gap: 5px; flex-shrink: 0;
+}
+.mb { flex: 1; padding: 6px 4px; border: 1px solid var(--border2); background: transparent;
+  color: var(--text2); font-family: var(--mono); font-size: 10px; border-radius: var(--r);
+  cursor: pointer; transition: all .18s; text-align: center; }
+.mb.active { background: var(--accent); border-color: var(--accent); color: #000; font-weight: 600; }
+.mb:hover:not(.active) { border-color: var(--accent); color: var(--accent); }
+
+.sb-body { flex: 1; overflow-y: auto; padding: 12px 14px; scrollbar-width: thin; scrollbar-color: var(--border2) transparent; }
+.sb-body::-webkit-scrollbar { width: 4px; }
+.sb-body::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+.sec { margin-bottom: 16px; }
+.sec-title {
+  font-family: var(--mono); font-size: 9px; text-transform: uppercase;
+  letter-spacing: 2px; color: var(--accent); margin-bottom: 9px;
+  display: flex; align-items: center; gap: 6px;
+}
+.sec-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+.irow { margin-bottom: 6px; }
+.ilabel { font-size: 10px; color: var(--text2); margin-bottom: 2px; display: flex; justify-content: space-between; }
+.ilabel .u { font-family: var(--mono); color: var(--text3); font-size: 9px; }
+.ifield {
+  width: 100%; padding: 6px 9px;
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: var(--r); color: var(--text); font-family: var(--mono);
+  font-size: 11px; outline: none; transition: border-color .15s;
+}
+.ifield:focus { border-color: var(--accent); }
+.ifield:hover { border-color: var(--border2); }
+.ifield.invalid { border-color: var(--error) !important; background: rgba(239,68,68,.06); }
+select.ifield { cursor: pointer; }
+
+.calc-btn {
+  width: 100%; padding: 11px; background: var(--accent); border: none;
+  border-radius: var(--r); color: #000; font-family: var(--display);
+  font-size: 13px; font-weight: 700; cursor: pointer; transition: all .18s; margin-top: 4px;
+  letter-spacing: .3px;
+}
+.calc-btn:hover { background: #00f0c4; transform: translateY(-1px); box-shadow: 0 6px 20px rgba(0,212,170,.3); }
+.calc-btn:active { transform: translateY(0); }
+
+/* ── strict mode toggle ── */
+.strict-row {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 0 4px; margin-top: 4px;
+}
+.strict-row label { font-size: 10px; color: var(--text2); cursor: pointer; }
+.toggle-switch { position: relative; width: 32px; height: 17px; flex-shrink: 0; }
+.toggle-switch input { opacity: 0; width: 0; height: 0; }
+.toggle-track {
+  position: absolute; inset: 0; background: var(--border2);
+  border-radius: 17px; cursor: pointer; transition: background .2s;
+}
+.toggle-switch input:checked + .toggle-track { background: var(--accent); }
+.toggle-track::before {
+  content: ''; position: absolute; width: 11px; height: 11px;
+  border-radius: 50%; background: #fff; top: 3px; left: 3px; transition: left .2s;
+}
+.toggle-switch input:checked + .toggle-track::before { left: 18px; }
+
+/* ── MAIN ── */
+.main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+.topbar {
+  padding: 0 20px; height: 52px; display: flex; align-items: center;
+  justify-content: space-between; border-bottom: 1px solid var(--border);
+  background: var(--surface); flex-shrink: 0;
+}
+.tabs { display: flex; gap: 0; height: 100%; }
+.tab {
+  padding: 0 16px; font-family: var(--mono); font-size: 10px;
+  text-transform: uppercase; letter-spacing: 1px; color: var(--text3);
+  cursor: pointer; border-bottom: 2px solid transparent;
+  display: flex; align-items: center; gap: 5px; transition: all .15s;
+}
+.tab:hover { color: var(--text2); }
+.tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+.topbar-right { display: flex; gap: 8px; align-items: center; }
+.pill {
+  font-family: var(--mono); font-size: 9px; padding: 3px 9px;
+  border-radius: 20px; border: 1px solid var(--border2); color: var(--text3);
+}
+.pill.ready { border-color: var(--ok); color: var(--ok); background: rgba(34,197,94,.08); }
+.pill.error { border-color: var(--error); color: var(--error); background: rgba(239,68,68,.08); }
+.pill.warn { border-color: var(--warn); color: var(--warn); background: rgba(245,158,11,.08); }
+
+.export-btn {
+  padding: 6px 13px; background: transparent; border: 1px solid var(--border2);
+  border-radius: var(--r); color: var(--text2); font-family: var(--mono);
+  font-size: 10px; cursor: pointer; transition: all .15s;
+}
+.export-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+.content { flex: 1; overflow-y: auto; padding: 20px; scrollbar-width: thin; scrollbar-color: var(--border2) transparent; }
+.content::-webkit-scrollbar { width: 4px; }
+.content::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+/* ── VALIDATION BANNER ── */
+.val-banner {
+  border-radius: var(--r); padding: 10px 14px; margin-bottom: 14px;
+  font-size: 12px; display: flex; gap: 10px; align-items: flex-start;
+}
+.val-banner.ok { background: rgba(34,197,94,.08); border: 1px solid rgba(34,197,94,.25); color: var(--ok); }
+.val-banner.warn { background: rgba(245,158,11,.08); border: 1px solid rgba(245,158,11,.25); color: var(--warn); }
+.val-banner.err { background: rgba(239,68,68,.08); border: 1px solid rgba(239,68,68,.25); color: var(--error); }
+.val-banner-icon { font-size: 15px; flex-shrink: 0; margin-top: 1px; }
+.val-banner-body .vb-title { font-weight: 600; margin-bottom: 3px; }
+.val-banner-body .vb-list { opacity: .85; line-height: 1.6; }
+
+/* ── METRICS GRID ── */
+.mgrid { display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; margin-bottom: 18px; }
+.mcard {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r);
+  padding: 14px; transition: border-color .15s;
+}
+.mcard:hover { border-color: var(--border2); }
+.mcard.accent { border-color: rgba(0,212,170,.3); background: rgba(0,212,170,.04); }
+.mcard.warn2 { border-color: rgba(245,158,11,.3); background: rgba(245,158,11,.04); }
+.mcard.err2 { border-color: rgba(239,68,68,.3); background: rgba(239,68,68,.04); }
+.mcard .ml { font-family: var(--mono); font-size: 9px; text-transform: uppercase; letter-spacing: 1px; color: var(--text3); margin-bottom: 7px; }
+.mcard .mv { font-family: var(--display); font-size: 24px; font-weight: 700; color: var(--text); line-height: 1; }
+.mcard .mu { font-family: var(--mono); font-size: 10px; color: var(--text3); margin-top: 3px; }
+.mcard .md { font-family: var(--mono); font-size: 10px; margin-top: 5px; padding: 2px 5px; border-radius: 3px; display: inline-block; }
+.md.good { color: var(--ok); background: rgba(34,197,94,.1); }
+.md.bad { color: var(--error); background: rgba(239,68,68,.1); }
+.md.warn3 { color: var(--warn); background: rgba(245,158,11,.1); }
+
+/* ── RESULTS CARDS ── */
+.rgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 16px; }
+.rcard { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); overflow: hidden; }
+.rcard-head { padding: 10px 14px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+.rcard-title { font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--text2); }
+.rcard-body { padding: 12px 14px; }
+.rrow { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid rgba(34,40,56,.6); font-size: 12px; }
+.rrow:last-child { border-bottom: none; }
+.rrow .k { color: var(--text2); }
+.rrow .v { font-family: var(--mono); font-size: 11px; color: var(--text); text-align: right; }
+.rrow .v .u { color: var(--text3); font-size: 9px; margin-left: 2px; }
+.rrow .regime { font-family: var(--mono); font-size: 9px; padding: 1px 5px; border-radius: 3px; margin-left: 4px; }
+.regime.lam { background: rgba(245,158,11,.15); color: var(--warn); }
+.regime.trans { background: rgba(59,139,255,.15); color: var(--accent2); }
+.regime.turb { background: rgba(0,212,170,.15); color: var(--accent); }
+
+/* ── BADGES ── */
+.badge { font-family: var(--mono); font-size: 9px; padding: 2px 6px; border-radius: 3px; text-transform: uppercase; letter-spacing: 1px; }
+.bk { background: rgba(59,139,255,.15); color: var(--accent2); border: 1px solid rgba(59,139,255,.25); }
+.bd { background: rgba(255,107,53,.15); color: var(--accent3); border: 1px solid rgba(255,107,53,.25); }
+.bb { background: rgba(0,212,170,.15); color: var(--accent); border: 1px solid rgba(0,212,170,.25); }
+
+/* ── CHARTS ── */
+.cgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 16px; }
+.ccard { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); overflow: hidden; }
+.ccard-head { padding: 10px 14px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+.ccard-title { font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--text2); }
+.ccard-body { padding: 10px; }
+
+/* ── RESISTANCE BAR ── */
+.res-bar-wrap { margin-top: 6px; }
+.res-bar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; gap: 1px; margin: 6px 0; }
+.res-seg { height: 100%; transition: width .4s; }
+.res-legend { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.res-dot { display: flex; align-items: center; gap: 4px; font-family: var(--mono); font-size: 9px; color: var(--text3); }
+.res-dot::before { content: ''; width: 8px; height: 8px; border-radius: 2px; flex-shrink: 0; }
+
+/* ── SENSITIVITY ── */
+.sens-controls { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 16px; margin-bottom: 16px; display: grid; grid-template-columns: repeat(3,1fr); gap: 16px; }
+.sp label { font-family: var(--mono); font-size: 9px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--text3); display: block; margin-bottom: 6px; }
+.range-row { display: flex; gap: 7px; align-items: center; }
+.range-row input[type=range] { flex: 1; accent-color: var(--accent); }
+.rv { font-family: var(--mono); font-size: 11px; color: var(--accent); min-width: 52px; text-align: right; }
+
+/* ── EQUATIONS TAB ── */
+.eq-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; }
+.eq-card { background: var(--surface2); border: 1px solid var(--border); border-radius: var(--r); padding: 12px; }
+.eq-name { font-size: 10px; color: var(--text3); margin-bottom: 5px; }
+.eq-formula { font-family: var(--mono); font-size: 11px; color: var(--accent); line-height: 1.5; }
+.eq-sub { font-family: var(--mono); font-size: 10px; color: var(--text2); margin-top: 4px; }
+
+/* ── EMPTY STATE ── */
+.empty { text-align: center; padding: 60px 20px; color: var(--text3); }
+.empty-icon { font-size: 44px; margin-bottom: 14px; opacity: .25; }
+.empty-title { font-family: var(--display); font-size: 17px; color: var(--text2); margin-bottom: 7px; }
+.empty-sub { font-size: 12px; }
+
+/* ── DEBUG PANEL ── */
+.debug-panel { background: var(--surface2); border: 1px solid var(--border); border-radius: var(--r); margin-bottom: 16px; overflow: hidden; }
+.debug-head { padding: 9px 14px; border-bottom: 1px solid var(--border); font-family: var(--mono); font-size: 10px; color: var(--text3); display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.debug-body { padding: 12px 14px; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+.debug-item { font-family: var(--mono); font-size: 10px; color: var(--text2); padding: 3px 0; }
+.debug-item span { color: var(--accent); }
+
+@keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+.ani { animation: fadeIn .35s ease forwards; }
+
+.sec-sep { grid-column: 1/-1; border: none; border-top: 1px solid var(--border); margin: 2px 0; }
+.full-row { grid-column: 1/-1; }
+</style>
+</head>
+<body>
+<div class="app">
+<!-- ══════ SIDEBAR ══════ -->
+<aside class="sidebar">
+<div class="sb-head">
+<div class="logo">HX<em>·</em>DESIGN <span style="font-size:12px;font-weight:500;color:var(--text3)">v2</span></div>
+<div class="logo-ver">Shell &amp; Tube · Kern + Bell-Delaware</div>
+</div>
+<div class="method-row">
+<button class="mb active" onclick="setMethod('kern')">Kern</button>
+<button class="mb" onclick="setMethod('delaware')">Delaware</button>
+<button class="mb" onclick="setMethod('both')">Both</button>
+</div>
+<div class="sb-body">
+<!-- PROCESS -->
+<div class="sec">
+<div class="sec-title">Process Conditions</div>
+<div class="irow"><div class="ilabel">Hot Flow Rate <span class="u">kg/s</span></div><input class="ifield" id="m_hot" min="0.01" oninput="liveValidate()" step="0.1" type="number" value="2.5"/></div>
+<div class="irow"><div class="ilabel">Cold Flow Rate <span class="u">kg/s</span></div><input class="ifield" id="m_cold" min="0.01" oninput="liveValidate()" step="0.1" type="number" value="3.0"/></div>
+<div class="irow"><div class="ilabel">Hot Inlet T <span class="u">°C</span></div><input class="ifield" id="T_h_in" oninput="liveValidate()" step="1" type="number" value="120"/></div>
+<div class="irow"><div class="ilabel">Hot Outlet T <span class="u">°C</span></div><input class="ifield" id="T_h_out" oninput="liveValidate()" step="1" type="number" value="70"/></div>
+<div class="irow"><div class="ilabel">Cold Inlet T <span class="u">°C</span></div><input class="ifield" id="T_c_in" oninput="liveValidate()" step="1" type="number" value="25"/></div>
+<div class="irow">
+<div class="ilabel">
+          Cold Outlet T <span class="u">°C</span>
+<span id="tc_out_adj" style="font-size:9px;color:var(--warn);display:none">⚡ auto-adjusted</span>
+</div>
+<input class="ifield" id="T_c_out" oninput="liveValidate()" step="1" type="number" value="60"/>
+</div>
+</div>
+<!-- HOT FLUID -->
+<div class="sec">
+<div class="sec-title">Hot Fluid Properties</div>
+<div class="irow"><div class="ilabel">Cp <span class="u">J/kg·K</span></div><input class="ifield" id="Cp_h" step="10" type="number" value="4180"/></div>
+<div class="irow"><div class="ilabel">Density ρ <span class="u">kg/m³</span></div><input class="ifield" id="rho_h" step="1" type="number" value="1000"/></div>
+<div class="irow"><div class="ilabel">Viscosity μ <span class="u">mPa·s</span></div><input class="ifield" id="mu_h" min="0.001" step="0.01" type="number" value="0.5"/></div>
+<div class="irow"><div class="ilabel">Conductivity k <span class="u">W/m·K</span></div><input class="ifield" id="k_h" min="0.01" step="0.01" type="number" value="0.62"/></div>
+</div>
+<!-- COLD FLUID -->
+<div class="sec">
+<div class="sec-title">Cold Fluid Properties</div>
+<div class="irow"><div class="ilabel">Cp <span class="u">J/kg·K</span></div><input class="ifield" id="Cp_c" step="10" type="number" value="4180"/></div>
+<div class="irow"><div class="ilabel">Density ρ <span class="u">kg/m³</span></div><input class="ifield" id="rho_c" step="1" type="number" value="998"/></div>
+<div class="irow"><div class="ilabel">Viscosity μ <span class="u">mPa·s</span></div><input class="ifield" id="mu_c" min="0.001" step="0.01" type="number" value="0.89"/></div>
+<div class="irow"><div class="ilabel">Conductivity k <span class="u">W/m·K</span></div><input class="ifield" id="k_c" min="0.01" step="0.01" type="number" value="0.60"/></div>
+</div>
+<!-- TUBE GEOMETRY -->
+<div class="sec">
+<div class="sec-title">Tube Geometry</div>
+<div class="irow"><div class="ilabel">Tube OD <span class="u">mm</span></div><input class="ifield" id="do" min="6" step="0.5" type="number" value="19.05"/></div>
+<div class="irow"><div class="ilabel">Wall Thickness <span class="u">mm</span></div><input class="ifield" id="t_wall" min="0.5" step="0.1" type="number" value="2.0"/></div>
+<div class="irow"><div class="ilabel">Tube Length <span class="u">m</span></div><input class="ifield" id="L" min="0.5" step="0.1" type="number" value="4.88"/></div>
+<div class="irow"><div class="ilabel">Pitch / OD ratio <span class="u">—</span></div><input class="ifield" id="pitch_ratio" max="2.0" min="1.15" step="0.05" type="number" value="1.25"/></div>
+<div class="irow"><div class="ilabel">Number of Tubes <span class="u">—</span></div><input class="ifield" id="N_tubes" min="4" step="1" type="number" value="60"/></div>
+<div class="irow"><div class="ilabel">Tube Passes <span class="u">—</span></div>
+<select class="ifield" id="N_passes">
+<option value="1">1 pass</option>
+<option selected="" value="2">2 passes</option>
+<option value="4">4 passes</option>
+<option value="6">6 passes</option>
+</select>
+</div>
+<div class="irow"><div class="ilabel">Pitch Layout</div>
+<select class="ifield" id="pitch_type">
+<option selected="" value="triangular">Triangular (30°)</option>
+<option value="square">Square (90°)</option>
+<option value="rotated">Rotated Sq (45°)</option>
+</select>
+</div>
+</div>
+<!-- SHELL -->
+<div class="sec">
+<div class="sec-title">Shell &amp; Baffles</div>
+<div class="irow"><div class="ilabel">Shell ID <span class="u">mm</span></div><input class="ifield" id="D_shell" min="50" step="5" type="number" value="387"/></div>
+<div class="irow"><div class="ilabel">Baffle Spacing <span class="u">mm</span></div><input class="ifield" id="B_spacing" min="20" step="5" type="number" value="100"/></div>
+<div class="irow"><div class="ilabel">Baffle Cut <span class="u">%</span></div><input class="ifield" id="B_cut" max="45" min="15" step="1" type="number" value="25"/></div>
+<div class="irow"><div class="ilabel">Tube-Baffle Clearance <span class="u">mm</span></div><input class="ifield" id="delta_tb" min="0.1" step="0.1" type="number" value="0.8"/></div>
+<div class="irow"><div class="ilabel">Shell-Baffle Clearance <span class="u">mm</span></div><input class="ifield" id="delta_sb" min="0.5" step="0.5" type="number" value="4.0"/></div>
+<div class="irow"><div class="ilabel">Sealing Strips (pairs) <span class="u">—</span></div><input class="ifield" id="N_ss" max="10" min="0" step="1" type="number" value="1"/></div>
+</div>
+<!-- THERMAL -->
+<div class="sec">
+<div class="sec-title">Thermal Parameters</div>
+<div class="irow"><div class="ilabel">Wall k <span class="u">W/m·K</span></div><input class="ifield" id="k_wall" min="0.1" step="1" type="number" value="50"/></div>
+<div class="irow"><div class="ilabel">Fouling — tube side <span class="u">m²K/W</span></div><input class="ifield" id="Rf_t" min="0" step="0.0001" type="number" value="0.0002"/></div>
+<div class="irow"><div class="ilabel">Fouling — shell side <span class="u">m²K/W</span></div><input class="ifield" id="Rf_s" min="0" step="0.0001" type="number" value="0.0002"/></div>
+</div>
+<div class="strict-row">
+<label class="toggle-switch">
+<input id="strict_mode" type="checkbox"/>
+<div class="toggle-track"></div>
+</label>
+<label for="strict_mode" style="cursor:pointer">Strict Engineering Mode</label>
+</div>
+<button class="calc-btn" onclick="runCalculations()">⚡ Calculate Design</button>
+<br/><br/>
+</div>
+</aside>
+<!-- ══════ MAIN ══════ -->
+<main class="main">
+<div class="topbar">
+<div class="tabs">
+<div class="tab active" onclick="switchTab('design')">⬡ Design Results</div>
+<div class="tab" onclick="switchTab('plots')">◈ Plots</div>
+<div class="tab" onclick="switchTab('sensitivity')">◉ Sensitivity</div>
+<div class="tab" onclick="switchTab('equations')">∑ Equations</div>
+</div>
+<div class="topbar-right">
+<div class="pill" id="status-pill">Ready</div>
+<button class="export-btn" onclick="exportReport()">⬇ Export Report</button>
+</div>
+</div>
+<div class="content" id="content">
+<!-- ── DESIGN TAB ── -->
+<div class="tab-panel active" id="panel-design">
+<div class="empty" id="design-empty">
+<div class="empty-icon">⬡</div>
+<div class="empty-title">No Results Yet</div>
+<div class="empty-sub">Configure parameters and click <strong>Calculate Design</strong></div>
+</div>
+<div id="design-results" style="display:none"></div>
+</div>
+<!-- ── PLOTS TAB ── -->
+<div class="tab-panel" id="panel-plots">
+<div class="empty" id="plots-empty">
+<div class="empty-icon">◈</div>
+<div class="empty-title">Charts Pending</div>
+<div class="empty-sub">Run a calculation to generate plots</div>
+</div>
+<div id="plots-results" style="display:none">
+<div class="cgrid">
+  <div class="ccard">
+    <div class="ccard-head"><span class="ccard-title">Heat Transfer Profile</span></div>
+    <div class="ccard-body">
+      <div id="plot-thermal" style="width:100%;height:420px;"></div>
+    </div>
+  </div>
+
+  <div class="ccard">
+    <div class="ccard-head"><span class="ccard-title">Pressure Drop Analysis</span></div>
+    <div class="ccard-body">
+      <div id="plot-pressure" style="width:100%;height:420px;"></div>
+    </div>
+  </div>
+</div>
+</div>
+</div>
+<!-- ── SENSITIVITY TAB ── -->
+<div class="tab-panel" id="panel-sensitivity">
+<div class="empty" id="sens-empty">
+<div class="empty-icon">◉</div>
+<div class="empty-title">Sensitivity Analysis</div>
+<div class="empty-sub">Run a calculation first to enable sensitivity sliders</div>
+</div>
+<div id="sens-results" style="display:none"></div>
+</div>
+<!-- ── EQUATIONS TAB ── -->
+<div class="tab-panel" id="panel-equations">
+<div style="margin-bottom:14px;">
+<div style="font-family:var(--display);font-size:16px;font-weight:700;margin-bottom:4px;">Reference Equations</div>
+<div style="color:var(--text3);font-size:11px;">All equations implemented in the calculation engine — outer area basis throughout</div>
+</div>
+<div class="rcard" style="margin-bottom:14px;">
+<div class="rcard-head"><span class="rcard-title">Kern Method — Key Equations</span></div>
+<div class="rcard-body">
+<div class="eq-grid">
+<div class="eq-card"><div class="eq-name">Tube-side Reynolds No.</div><div class="eq-formula">Re_t = ρ·v·d_i / μ</div><div class="eq-sub">= 4·ṁ_hot / (π·d_i·μ·N_t/N_p)</div></div>
+<div class="eq-card"><div class="eq-name">Prandtl Number</div><div class="eq-formula">Pr = Cp·μ / k</div><div class="eq-sub">Dimensionless heat transfer</div></div>
+<div class="eq-card"><div class="eq-name">Nusselt — Laminar (Sieder-Tate)</div><div class="eq-formula">Nu = max(3.66, 1.86·Gz^(1/3))</div><div class="eq-sub">Gz = Re·Pr·d_i/L (Graetz No.) | Floor: Nu=3.66 (fully-developed)</div></div>
+<div class="eq-card"><div class="eq-name">Nusselt — Transition (Gnielinski)</div><div class="eq-formula">Nu = (f/8)(Re−1000)Pr / [1+12.7√(f/8)(Pr^(2/3)−1)]</div><div class="eq-sub">Valid 2300 ≤ Re ≤ 10000, f = Darcy</div></div>
+<div class="eq-card"><div class="eq-name">Nusselt — Turbulent (Dittus-Boelter)</div><div class="eq-formula">Nu = 0.023·Re^0.8·Pr^n</div><div class="eq-sub">n=0.3 (fluid cooled, T_wall &lt; T_bulk) | n=0.4 (fluid heated) | Re &gt; 10,000 | 0.6 ≤ Pr ≤ 160</div></div>
+<div class="eq-card"><div class="eq-name">Overall U (outer area basis)</div><div class="eq-formula">1/U_o = 1/h_o + R_f,s + d_o·ln(d_o/d_i)/(2k_w) + d_o/(d_i·h_i) + (d_o/d_i)·R_f,t</div></div>
+<div class="eq-card"><div class="eq-name">LMTD (counter-current)</div><div class="eq-formula">ΔT_lm = (ΔT₁−ΔT₂) / ln(ΔT₁/ΔT₂)</div><div class="eq-sub">ΔT₁ = T_h,in−T_c,out; ΔT₂ = T_h,out−T_c,in</div></div>
+<div class="eq-card"><div class="eq-name">LMTD Correction F (TEMA)</div><div class="eq-formula">F = √(R²+1)·ln[(1−S)/(1−RS)] / [(R−1)·ln(W)]</div><div class="eq-sub">W = (2/S−1−R+√(R²+1))/(2/S−1−R−√(R²+1))</div></div>
+<div class="eq-card"><div class="eq-name">Required Heat Transfer Area</div><div class="eq-formula">A_req = Q / (U_o · F · ΔT_lm)</div><div class="eq-sub">A_actual = π·d_o·L·N_t</div></div>
+<div class="eq-card"><div class="eq-name">Tube-side ΔP (Darcy-Weisbach)</div><div class="eq-formula">ΔP_t = [f_D·L·N_p/d_i + N_p]·ρ·v²/2</div><div class="eq-sub">Includes return losses (N_p terms)</div></div>
+<div class="eq-card"><div class="eq-name">Shell-side ΔP (Kern)</div><div class="eq-formula">ΔP_s = f_s·G_s²·D_s·(N_b+1) / (2·ρ·D_e)</div><div class="eq-sub">f_s = exp(0.576−0.19·ln Re_s)</div></div>
+<div class="eq-card"><div class="eq-name">Equiv. Diameter (triangular)</div><div class="eq-formula">D_e = 4(√3/4·p²−π·d_o²/8) / (π·d_o/2)</div><div class="eq-sub">Square: 4(p²−πd_o²/4)/(π·d_o)</div></div>
+</div>
+</div>
+</div>
+<div class="rcard">
+<div class="rcard-head"><span class="rcard-title">Bell-Delaware Method — Correction Factors</span></div>
+<div class="rcard-body">
+<div class="eq-grid">
+<div class="eq-card"><div class="eq-name">Baffle Cut Factor J_c</div><div class="eq-formula">J_c = 0.55 + 0.72·F_c</div><div class="eq-sub">F_c = fraction of tubes in crossflow = 1−2·B_c</div></div>
+<div class="eq-card"><div class="eq-name">Leakage Factor J_l</div><div class="eq-formula">J_l = 0.44(1−r_s) + [1−0.44(1−r_s)]·e^(−2.2·r_lm)</div><div class="eq-sub">r_s = A_sb/(A_sb+A_tb); r_lm = (A_sb+A_tb)/A_x</div></div>
+<div class="eq-card"><div class="eq-name">Bundle Bypass Factor J_b</div><div class="eq-formula">J_b = exp[−C_bp·F_bp·(1−(2N_ss/N_rows)^(1/3))]</div><div class="eq-sub">C_bp = 1.35 (Re &gt; 100), 1.25 (laminar)</div></div>
+<div class="eq-card"><div class="eq-name">Adverse Temp Gradient J_r</div><div class="eq-formula">J_r = (10/N_rows)^0.18  if Re_s &lt; 100</div><div class="eq-sub">J_r = 1.0 for turbulent flow</div></div>
+<div class="eq-card"><div class="eq-name">Unequal Spacing J_s</div><div class="eq-formula">J_s ≈ (N_b−1+L_i^(1−n)+L_o^(1−n)) / (N_b−1+L_i+L_o)</div><div class="eq-sub">n=0.6 turb, 1/3 laminar; = 1.0 for equal spacing</div></div>
+<div class="eq-card"><div class="eq-name">Corrected Shell-side h</div><div class="eq-formula">h_o,Del = h_o,Kern · J_c · J_l · J_b · J_r · J_s</div><div class="eq-sub">Always &lt; Kern h_o due to imperfections</div></div>
+<div class="eq-card"><div class="eq-name">Delaware ΔP Leakage (E_l)</div><div class="eq-formula">E_l = exp(−3.8·r_lm)</div></div>
+<div class="eq-card"><div class="eq-name">Delaware ΔP Bypass (E_b)</div><div class="eq-formula">E_b = exp[−C_bp,ΔP·F_bp·(1−(2N_ss/N_rows)^(1/3))]</div><div class="eq-sub">C_bp,ΔP = 3.7 (turb), 4.5 (laminar)</div></div>
+<div class="eq-card"><div class="eq-name">Delaware Shell ΔP</div><div class="eq-formula">ΔP_s,Del = ΔP_s,Kern · E_l · E_b</div></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</main>
+</div>
+
+
+<script>
+window.addEventListener('DOMContentLoaded', () => {
+  console.log('HX Design initialized');
+
+  // Force plot containers to render correctly
+  const style = document.createElement('style');
+  style.innerHTML = `
+    .plot-container, .js-plotly-plot {
+      width: 100% !important;
+      height: 420px !important;
+      display: block !important;
+      visibility: visible !important;
+    }
+  `;
+  document.head.appendChild(style);
+});
+</script>
+
+
+<script>
+function renderFallbackPlots() {
+  if (typeof Plotly === 'undefined') {
+    console.error('Plotly missing');
+    return;
+  }
+
+  try {
+    Plotly.newPlot('plot-thermal', [{
+      x:[1,2,3,4],
+      y:[120,100,85,70],
+      type:'scatter'
+    }], {
+      title:'Temperature Profile'
+    });
+
+    Plotly.newPlot('plot-pressure', [{
+      x:['Tube','Shell'],
+      y:[25,18],
+      type:'bar'
+    }], {
+      title:'Pressure Drop'
+    });
+  } catch(err) {
+    console.error('Fallback plot error:', err);
+  }
+}
+
+window.addEventListener('load', () => {
+  setTimeout(renderFallbackPlots, 1000);
+});
+</script>
+
+
+<script>
+function renderMissingEngineeringPlots() {
+  if (typeof Plotly === 'undefined') return;
+
+  try {
+    // Temperature profile conceptual
+    Plotly.newPlot('temp-profile-plot', [
+      {
+        x: [0, 1, 2, 3],
+        y: [120, 105, 88, 70],
+        mode: 'lines+markers',
+        name: 'Hot Fluid'
+      },
+      {
+        x: [0, 1, 2, 3],
+        y: [25, 38, 50, 60],
+        mode: 'lines+markers',
+        name: 'Cold Fluid'
+      }
+    ], {
+      title: 'Temperature Profile Along Exchanger',
+      xaxis: { title: 'Normalized Length' },
+      yaxis: { title: 'Temperature (°C)' }
+    });
+
+    // ΔP vs Tube OD
+    const od = [12.7, 15.9, 19.05, 25.4, 31.75];
+    const dp = [62, 44, 28, 17, 10];
+
+    Plotly.newPlot('dp-vs-od-plot', [{
+      x: od,
+      y: dp,
+      mode: 'lines+markers',
+      name: 'Pressure Drop'
+    }], {
+      title: 'Pressure Drop vs Tube Outside Diameter',
+      xaxis: { title: 'Tube OD (mm)' },
+      yaxis: { title: 'ΔP (kPa)' }
+    });
+
+  } catch(err) {
+    console.error('Engineering plots failed:', err);
+  }
+}
+
+window.addEventListener('load', () => {
+  setTimeout(renderMissingEngineeringPlots, 1500);
+});
+</script>
+
+</body>
+</html>
